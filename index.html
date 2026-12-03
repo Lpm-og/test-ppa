@@ -1,919 +1,897 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="dark">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#070b1b">
-  <meta name="description" content="Explore os projetos interativos de física do Projeto PPA 2026.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#07142b">
+  <meta name="description" content="Explore os simuladores interativos de física do Projeto PPA 2026.">
   <title>Projeto PPA 2026</title>
+
+  <!-- Tipografia Inter para estética limpa e contemporânea -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            abyss: '#061124',
+            midnight: '#0a1c3b',
+            cobalt: '#112954',
+            sapphire: '#1d4ed8',
+            electric: '#3b82f6',
+            ice: '#bfdbfe',
+          }
+        }
+      }
+    };
+  </script>
+
   <style>
     :root {
       color-scheme: dark;
-      --bg-top: #050816;
-      --bg-mid: #090e24;
-      --bg-bottom: #12122e;
-      --text: #f4f6ff;
-      --muted: #a7b0ce;
-      --cyan: #62e5ff;
-      --violet: #b4a2ff;
-      --pink: #f0a8ff;
-      --glass: rgba(13, 19, 44, 0.88);
-      --border: rgba(164, 184, 255, 0.2);
     }
 
-    *, *::before, *::after {
-      box-sizing: border-box;
+    * {
       -webkit-tap-highlight-color: transparent;
     }
 
-    html {
-      height: 100%;
-      scroll-behavior: smooth;
-      background-color: var(--bg-top);
+    html, body {
+      min-height: 100%;
+      background-color: #061124;
+      font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
     }
 
-    body {
-      min-height: 100vh;
-      min-height: 100dvh;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      overflow-x: hidden;
-      color: var(--text);
+    /* Fundo minimalista em azul meio escuro com profundidade suave */
+    .minimal-blue-bg {
       background:
-        radial-gradient(ellipse at 50% 38%, rgba(36, 62, 134, 0.34), transparent 54%),
-        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 58%, var(--bg-bottom) 100%);
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      padding-bottom: env(safe-area-inset-bottom);
-      transition: opacity 0.22s ease, transform 0.22s ease;
+        radial-gradient(circle at 50% 28%, rgba(37, 99, 235, 0.24) 0%, rgba(15, 39, 82, 0.14) 44%, transparent 74%),
+        radial-gradient(circle at 15% 85%, rgba(29, 78, 216, 0.2) 0%, transparent 50%),
+        radial-gradient(circle at 85% 75%, rgba(30, 64, 175, 0.18) 0%, transparent 50%),
+        linear-gradient(180deg, #061226 0%, #0a1d3e 52%, #0e2650 100%);
     }
 
-    body.launching {
+    /* Grade arquitetônica pontilhada ultra sutil */
+    .dot-matrix {
+      background-image: radial-gradient(rgba(147, 197, 253, 0.14) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, #000 35%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, #000 35%, transparent 100%);
+    }
+
+    /* Luz ambiente suave respirando ao fundo */
+    .ambient-glow {
+      animation: breatheGlow 12s ease-in-out infinite alternate;
+      will-change: transform, opacity;
+    }
+
+    @keyframes breatheGlow {
+      0% { transform: scale(0.94); opacity: 0.45; }
+      100% { transform: scale(1.08); opacity: 0.72; }
+    }
+
+    /* Animação de entrada suave dos elementos principais */
+    .reveal {
       opacity: 0;
-      transform: scale(1.02);
+      transform: translateY(16px);
+      animation: revealUp 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    /* Fundo espacial */
-    #stars {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
+    .reveal-1 { animation-delay: 0.06s; }
+    .reveal-2 { animation-delay: 0.16s; }
+    .reveal-3 { animation-delay: 0.28s; }
+    .reveal-4 { animation-delay: 0.4s; }
+
+    @keyframes revealUp {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
 
-    .nebula {
-      position: fixed;
-      z-index: 0;
-      pointer-events: none;
-      border-radius: 50%;
-      will-change: transform;
-    }
-
-    .nebula-1 {
-      width: min(85vw, 760px);
-      aspect-ratio: 1;
-      left: 50%;
-      top: 44%;
-      background: radial-gradient(
-        circle,
-        rgba(64, 108, 224, 0.22) 0%,
-        rgba(116, 64, 198, 0.1) 36%,
-        transparent 70%
-      );
-      transform: translate(-50%, -50%);
-      animation: nebula-drift-1 18s ease-in-out infinite alternate;
-    }
-
-    .nebula-2 {
-      width: min(70vw, 560px);
-      aspect-ratio: 1;
-      left: 24%;
-      top: 68%;
-      background: radial-gradient(
-        circle,
-        rgba(78, 214, 255, 0.13) 0%,
-        rgba(168, 86, 228, 0.08) 40%,
-        transparent 72%
-      );
-      transform: translate(-50%, -50%);
-      animation: nebula-drift-2 22s ease-in-out infinite alternate;
-    }
-
-    /* Conteúdo principal */
-    main {
-      position: relative;
-      z-index: 2;
-      flex: 1;
-      display: grid;
-      place-items: center;
-      padding: clamp(32px, 6vh, 56px) 20px 28px;
-    }
-
-    .content {
-      width: min(100%, 760px);
-      text-align: center;
-      animation: rise-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    }
-
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      margin-bottom: 20px;
-      padding: 8px 14px;
-      border: 1px solid rgba(151, 174, 255, 0.2);
-      border-radius: 999px;
-      color: #c9d5fb;
-      background: rgba(15, 22, 52, 0.62);
-      font-size: 0.74rem;
-      font-weight: 650;
-      letter-spacing: 0.13em;
-      text-transform: uppercase;
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-    }
-
-    .eyebrow::before {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--cyan);
-      box-shadow: 0 0 12px var(--cyan);
-      content: "";
-      animation: pulse-dot 2.6s ease-in-out infinite;
-    }
-
-    h1 {
-      margin: 0;
-      font-size: clamp(2.85rem, 11vw, 6.4rem);
-      font-weight: 800;
-      letter-spacing: -0.065em;
-      line-height: 0.98;
-      text-shadow: 0 0 42px rgba(105, 131, 255, 0.24);
-    }
-
-    h1 span {
-      display: block;
-      color: transparent;
-      background: linear-gradient(100deg, #75e9ff 5%, #b4a2ff 52%, #f0a8ff 100%);
+    /* Gradiente sutil animado no título */
+    .title-gradient {
+      background: linear-gradient(115deg, #f8fafc 15%, #93c5fd 48%, #3b82f6 72%, #dbeafe 95%);
       background-size: 200% auto;
-      background-clip: text;
       -webkit-background-clip: text;
-      animation: shimmer 8s ease-in-out infinite alternate;
+      background-clip: text;
+      color: transparent;
+      animation: titleFlow 8s ease-in-out infinite alternate;
     }
 
-    .intro {
-      max-width: 520px;
-      margin: 22px auto 30px;
-      color: var(--muted);
-      font-size: clamp(0.98rem, 2.8vw, 1.12rem);
-      line-height: 1.68;
+    @keyframes titleFlow {
+      0% { background-position: 0% center; }
+      100% { background-position: 100% center; }
     }
 
-    /* Botão principal e menu */
-    .project-picker {
-      position: relative;
-      display: inline-block;
-    }
-
-    .select-button {
-      position: relative;
-      overflow: hidden;
-      display: inline-flex;
-      min-height: 58px;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      padding: 0 26px;
-      border: 1px solid rgba(255, 255, 255, 0.36);
-      border-radius: 16px;
-      color: #071021;
-      background: linear-gradient(110deg, #72eaff, #b5a2ff 72%, #e0a8ff);
-      box-shadow:
-        0 10px 36px rgba(95, 126, 255, 0.28),
-        inset 0 1px 0 rgba(255, 255, 255, 0.65);
-      cursor: pointer;
-      font: inherit;
-      font-size: 1rem;
-      font-weight: 750;
-      touch-action: manipulation;
-      transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2), box-shadow 0.22s ease, filter 0.22s ease;
-    }
-
-    .select-button:hover {
-      transform: translateY(-2px);
-      filter: brightness(1.06);
-      box-shadow: 0 16px 44px rgba(95, 126, 255, 0.42);
-    }
-
-    .select-button:active {
-      transform: scale(0.96);
-    }
-
-    .select-button:focus-visible,
-    .project-link:focus-visible,
-    .menu-close:focus-visible {
-      outline: 3px solid #ffffff;
-      outline-offset: 4px;
-    }
-
-    .select-button svg {
-      width: 18px;
-      height: 18px;
-      transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-
-    .select-button[aria-expanded="true"] svg {
-      transform: rotate(180deg);
-    }
-
-    /* Ripple interno ao clicar */
-    .ripple {
+    /* Reflexo acetinado no botão principal */
+    .btn-sheen::after {
+      content: "";
       position: absolute;
-      border-radius: 50%;
+      inset: 0;
+      background: linear-gradient(105deg, transparent 30%, rgba(219, 234, 254, 0.24) 50%, transparent 70%);
+      transform: translateX(-125%);
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
       pointer-events: none;
-      transform: translate(-50%, -50%) scale(0);
-      background: radial-gradient(circle, rgba(255, 255, 255, 0.72), rgba(114, 234, 255, 0.22) 60%, transparent 100%);
-      animation: ripple-pop 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
     }
 
-    /* Backdrop apenas para mobile */
-    .menu-backdrop {
-      display: none;
+    .btn-sheen:hover::after {
+      transform: translateX(125%);
     }
 
-    .project-menu {
-      position: absolute;
-      z-index: 20;
-      top: calc(100% + 14px);
-      left: 50%;
-      width: min(540px, calc(100vw - 32px));
-      padding: 14px;
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      background: var(--glass);
-      box-shadow:
-        0 26px 80px rgba(0, 0, 0, 0.56),
-        0 0 42px rgba(94, 118, 255, 0.16);
-      text-align: left;
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      transform: translate(-50%, -10px) scale(0.97);
-      transform-origin: top center;
+    /* Overlay e animação fluida de abertura/fechamento do Modal */
+    .modal-overlay {
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
       transition:
-        opacity 0.22s ease,
-        transform 0.26s cubic-bezier(0.2, 0.85, 0.25, 1),
-        visibility 0.22s;
+        opacity 0.36s cubic-bezier(0.16, 1, 0.3, 1),
+        visibility 0.36s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    .project-menu.open {
-      transform: translate(-50%, 0) scale(1);
+    .modal-overlay.is-open {
       opacity: 1;
       visibility: visible;
       pointer-events: auto;
     }
 
-    .menu-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin: 2px 6px 10px;
-    }
-
-    .menu-handle {
-      display: none;
-    }
-
-    .menu-heading {
-      margin: 0;
-      color: #8f9cc4;
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-    }
-
-    .menu-close {
-      display: none;
-      width: 32px;
-      height: 32px;
-      border: 1px solid rgba(164, 184, 255, 0.2);
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--text);
-      font-size: 1.1rem;
-      line-height: 1;
-      cursor: pointer;
-    }
-
-    .project-list {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-    }
-
-    .project-link {
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      min-height: 60px;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 12px;
-      border: 1px solid rgba(132, 160, 255, 0.08);
-      border-radius: 14px;
-      color: var(--text);
-      background: rgba(255, 255, 255, 0.02);
-      text-decoration: none;
-      touch-action: manipulation;
+    .modal-backdrop-layer {
       opacity: 0;
-      transform: translateY(8px);
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
       transition:
-        background 0.18s ease,
-        border-color 0.18s ease,
-        transform 0.22s cubic-bezier(0.2, 0.85, 0.25, 1),
-        opacity 0.22s ease;
+        opacity 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+        backdrop-filter 0.42s cubic-bezier(0.16, 1, 0.3, 1),
+        -webkit-backdrop-filter 0.42s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    .project-menu.open .project-link {
+    .modal-overlay.is-open .modal-backdrop-layer {
+      opacity: 1;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .modal-card {
+      opacity: 0;
+      transform: translateY(28px) scale(0.92);
+      transform-origin: center center;
+      will-change: transform, opacity;
+      transition:
+        opacity 0.34s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.48s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .modal-overlay.is-open .modal-card {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Brilho superior sutil que percorre o cartão ao abrir */
+    .modal-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 12%;
+      right: 12%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(147, 197, 253, 0.75), transparent);
+      opacity: 0;
+      transform: scaleX(0.3);
+      transition: opacity 0.5s ease 0.12s, transform 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.1s;
+      pointer-events: none;
+    }
+
+    .modal-overlay.is-open .modal-card::before {
+      opacity: 1;
+      transform: scaleX(1);
+    }
+
+    /* Entrada suave do cabeçalho do menu */
+    .modal-header-anim {
+      opacity: 0;
+      transform: translateY(-6px);
+      transition:
+        opacity 0.32s ease 0.08s,
+        transform 0.38s cubic-bezier(0.16, 1, 0.3, 1) 0.08s;
+    }
+
+    .modal-overlay.is-open .modal-header-anim {
       opacity: 1;
       transform: translateY(0);
-      transition-delay: calc(var(--i, 0) * 35ms);
     }
 
-    .project-link:hover {
-      border-color: rgba(120, 218, 255, 0.34);
-      background: rgba(98, 134, 232, 0.16);
-      transform: translateY(-2px);
+    /* Entrada em cascata fluida dos itens do menu */
+    .sim-item {
+      opacity: 0;
+      transform: translateY(14px) scale(0.97);
+      transition:
+        opacity 0.36s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.42s cubic-bezier(0.16, 1, 0.3, 1),
+        background-color 0.2s ease,
+        border-color 0.2s ease;
+    }
+
+    .modal-overlay.is-open .sim-item {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      transition-delay: calc(var(--idx, 0) * 48ms + 90ms);
+    }
+
+    .modal-overlay.is-open .sim-item:hover,
+    .modal-overlay.is-open .sim-item:active {
       transition-delay: 0ms;
     }
 
-    .project-link:active {
-      transform: scale(0.97);
-      background: rgba(114, 234, 255, 0.2);
-      transition-delay: 0ms;
+    /* Onda Ripple ao clicar nos botões e links */
+    .click-ripple {
+      position: absolute;
+      border-radius: 9999px;
+      pointer-events: none;
+      transform: scale(0);
+      background: radial-gradient(circle, rgba(191, 219, 254, 0.5) 0%, rgba(59, 130, 246, 0.2) 55%, transparent 75%);
+      animation: rippleOut 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    .project-icon {
-      display: grid;
-      width: 38px;
-      height: 38px;
-      flex: 0 0 38px;
-      place-items: center;
-      border: 1px solid rgba(125, 203, 255, 0.2);
-      border-radius: 11px;
-      color: #9beaff;
-      background: linear-gradient(145deg, rgba(62, 115, 193, 0.26), rgba(121, 82, 195, 0.24));
-      font-size: 1.08rem;
-      transition: transform 0.22s ease, box-shadow 0.22s ease;
-    }
-
-    .project-link:hover .project-icon {
-      transform: scale(1.08) rotate(-4deg);
-      box-shadow: 0 0 16px rgba(98, 229, 255, 0.25);
-    }
-
-    .project-name {
-      font-size: 0.89rem;
-      font-weight: 620;
-      line-height: 1.3;
-    }
-
-    .hint {
-      margin-top: 26px;
-      color: #7d89ae;
-      font-size: 0.84rem;
-    }
-
-    footer {
-      position: relative;
-      z-index: 2;
-      padding: 8px 16px 18px;
-      color: #6b779b;
-      font-size: 0.76rem;
-      text-align: center;
-    }
-
-    /* Animações */
-    @keyframes rise-in {
-      from { opacity: 0; transform: translateY(18px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    @keyframes nebula-drift-1 {
-      from { transform: translate(-54%, -47%) scale(0.95); }
-      to { transform: translate(-46%, -53%) scale(1.08); }
-    }
-
-    @keyframes nebula-drift-2 {
-      from { transform: translate(-48%, -52%) scale(1.04); }
-      to { transform: translate(-55%, -45%) scale(0.92); }
-    }
-
-    @keyframes pulse-dot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.55; transform: scale(0.84); }
-    }
-
-    @keyframes shimmer {
-      from { background-position: 0% 50%; }
-      to { background-position: 100% 50%; }
-    }
-
-    @keyframes ripple-pop {
+    @keyframes rippleOut {
       to {
-        transform: translate(-50%, -50%) scale(2.8);
+        transform: scale(3);
         opacity: 0;
       }
     }
 
-    /* Mobile: Bottom Sheet ergonômico */
-    @media (max-width: 600px) {
-      main {
-        padding: 32px 16px 24px;
-      }
+    /* Transição suave ao abrir um simulador */
+    body.page-leaving {
+      opacity: 0;
+      transform: scale(0.985);
+      transition: opacity 0.26s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
 
-      .eyebrow {
-        margin-bottom: 16px;
-        font-size: 0.68rem;
-      }
-
-      .intro {
-        margin: 18px auto 26px;
-      }
-
-      .select-button {
-        width: min(100%, 300px);
-        min-height: 54px;
-        padding: 0 22px;
-      }
-
-      .menu-backdrop {
-        display: block;
-        position: fixed;
-        inset: 0;
-        z-index: 19;
-        background: rgba(3, 6, 18, 0.64);
-        opacity: 0;
-        visibility: hidden;
-        pointer-events: none;
-        transition: opacity 0.24s ease, visibility 0.24s;
-      }
-
-      .menu-backdrop.open {
-        opacity: 1;
-        visibility: visible;
-        pointer-events: auto;
-      }
-
-      .project-menu {
-        position: fixed;
-        top: auto;
-        bottom: 0;
-        left: 0;
-        width: 100%;
-        max-height: 78dvh;
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
-        padding: 12px 16px calc(20px + env(safe-area-inset-bottom));
-        border-radius: 24px 24px 0 0;
-        border-left: none;
-        border-right: none;
-        border-bottom: none;
-        background: rgba(11, 17, 40, 0.96);
-        transform: translateY(100%);
-        transform-origin: bottom center;
-      }
-
-      .project-menu.open {
-        transform: translateY(0);
-      }
-
-      .menu-handle {
-        display: block;
-        width: 40px;
-        height: 4px;
-        margin: 0 auto 12px;
-        border-radius: 999px;
-        background: rgba(176, 194, 255, 0.3);
-      }
-
-      .menu-close {
-        display: grid;
-        place-items: center;
-      }
-
-      .project-list {
-        grid-template-columns: 1fr;
-        gap: 8px;
-      }
-
-      .project-link {
-        min-height: 56px;
-        padding: 10px 12px;
-      }
-
-      .hint {
-        margin-top: 22px;
-        font-size: 0.8rem;
-      }
+    /* Barra de rolagem discreta dentro do modal */
+    .clean-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .clean-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .clean-scroll::-webkit-scrollbar-thumb {
+      background: rgba(96, 165, 250, 0.26);
+      border-radius: 9999px;
     }
 
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        scroll-behavior: auto !important;
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
+      .ambient-glow,
+      .title-gradient {
+        animation: none !important;
+      }
+      .reveal {
+        opacity: 1 !important;
+        transform: none !important;
+        animation: none !important;
       }
     }
   </style>
 </head>
-<body>
-  <canvas id="stars" aria-hidden="true"></canvas>
-  <div class="nebula nebula-1" aria-hidden="true"></div>
-  <div class="nebula nebula-2" aria-hidden="true"></div>
-  <div class="menu-backdrop" id="menu-backdrop" aria-hidden="true"></div>
+<body class="minimal-blue-bg text-blue-50 antialiased overflow-x-hidden selection:bg-blue-500/30 selection:text-white">
 
-  <main>
-    <section class="content" aria-labelledby="page-title">
-      <div class="eyebrow">Ciência • exploração • descoberta</div>
-      <h1 id="page-title">Projeto <span>PPA 2026</span></h1>
-      <p class="intro">Uma coleção de experiências interativas para explorar a física. Escolha um projeto e comece a descobrir.</p>
+  <!-- Camadas de Fundo Minimalista (Sem espaço: apenas luz, grade sutil e ondas harmônicas interativas) -->
+  <div class="fixed inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true">
+    <!-- Grade pontilhada minimalista -->
+    <div class="dot-matrix absolute inset-0"></div>
 
-      <div class="project-picker">
-        <button class="select-button" id="select-button" type="button" aria-expanded="false" aria-controls="project-menu">
-          Selecionar projetos
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
+    <!-- Halo de luz azul central suave -->
+    <div class="ambient-glow absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[85vw] max-w-[780px] aspect-square rounded-full bg-blue-600/15 blur-[90px]"></div>
+
+    <!-- Canvas de ondas harmônicas e ondulações ao clicar/tocar -->
+    <canvas id="wave-canvas" class="absolute inset-0 w-full h-full"></canvas>
+  </div>
+
+  <!-- Cabeçalho Minimalista -->
+  <header class="fixed top-0 inset-x-0 z-20 flex items-center justify-between px-5 sm:px-8 pt-5 pb-3 pointer-events-none">
+    <div class="pointer-events-auto inline-flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-midnight/60 border border-blue-400/15 backdrop-blur-md">
+      <span class="w-2 h-2 rounded-full bg-blue-400 shadow-[0_0_10px_rgba(96,165,250,0.8)]"></span>
+      <span class="text-[11px] font-semibold tracking-[0.18em] uppercase text-blue-100/90">PPA • 2026</span>
+    </div>
+
+    <div class="pointer-events-auto inline-flex items-center px-3.5 py-2 rounded-full bg-midnight/60 border border-blue-400/15 backdrop-blur-md">
+      <span class="text-[11px] font-medium tracking-wider text-blue-200/75">6 Simuladores</span>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal Centralizado -->
+  <main class="relative z-10 min-h-[100svh] flex flex-col items-center justify-center px-5 py-24 text-center">
+    <div class="w-full max-w-xl mx-auto flex flex-col items-center">
+
+      <!-- Etiqueta discreta -->
+      <span class="reveal reveal-1 inline-flex items-center gap-2 px-4 py-1.5 mb-6 rounded-full bg-cobalt/45 border border-blue-400/20 text-[11px] sm:text-xs font-medium tracking-[0.2em] uppercase text-blue-200/85 backdrop-blur-md">
+        Laboratório de Física
+      </span>
+
+      <!-- Título Principal -->
+      <h1 class="reveal reveal-2 text-5xl sm:text-7xl md:text-[5rem] font-extrabold tracking-[-0.05em] leading-[1.02] text-white">
+        Projeto
+        <span class="block mt-1 title-gradient">PPA 2026</span>
+      </h1>
+
+      <!-- Subtítulo minimalista -->
+      <p class="reveal reveal-3 mt-6 mb-10 max-w-md text-sm sm:text-base font-normal text-blue-200/75 leading-relaxed">
+        Experiências interativas para visualizar e explorar fenômenos fundamentais da física em tempo real.
+      </p>
+
+      <!-- Botão Principal -->
+      <div class="reveal reveal-4">
+        <button
+          id="open-menu-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="simulator-modal"
+          class="btn-sheen group relative overflow-hidden inline-flex items-center justify-center gap-3 min-h-[56px] px-8 rounded-full bg-gradient-to-r from-blue-700 via-blue-600 to-blue-500 hover:from-blue-600 hover:via-blue-500 hover:to-blue-400 text-white text-sm sm:text-base font-semibold tracking-tight border border-blue-300/35 shadow-[0_14px_38px_rgba(29,78,216,0.42),inset_0_1px_0_rgba(255,255,255,0.28)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_46px_rgba(59,130,246,0.52)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-200 focus-visible:ring-offset-2 focus-visible:ring-offset-abyss"
+        >
+          <span>Selecionar simulador</span>
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-white/15 text-blue-50 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:bg-white/25">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true">
+              <path d="M5 12h14m-6-6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
         </button>
-
-        <div class="project-menu" id="project-menu" role="region" aria-label="Projetos disponíveis">
-          <div class="menu-handle" aria-hidden="true"></div>
-          <div class="menu-header">
-            <p class="menu-heading">Escolha uma experiência</p>
-            <button class="menu-close" id="menu-close" type="button" aria-label="Fechar menu">×</button>
-          </div>
-          <nav class="project-list" aria-label="Lista de projetos">
-            <a class="project-link" style="--i:0" href="projeto%20ppa/pendulo%20duplo.html">
-              <span class="project-icon" aria-hidden="true">⟳</span>
-              <span class="project-name">Pêndulo duplo</span>
-            </a>
-            <a class="project-link" style="--i:1" href="projeto%20ppa/simulador%20de%20efeito%20fotoeletrico.html">
-              <span class="project-icon" aria-hidden="true">☀</span>
-              <span class="project-name">Efeito fotoelétrico</span>
-            </a>
-            <a class="project-link" style="--i:2" href="projeto%20ppa/simulador%20de%20empuxo%20e%20princpio%20de%20arquimedes.html">
-              <span class="project-icon" aria-hidden="true">◉</span>
-              <span class="project-name">Empuxo e princípio de Arquimedes</span>
-            </a>
-            <a class="project-link" style="--i:3" href="projeto%20ppa/simulador%20de%20lan%C3%A7amento%20obliquo.html">
-              <span class="project-icon" aria-hidden="true">↗</span>
-              <span class="project-name">Lançamento oblíquo</span>
-            </a>
-            <a class="project-link" style="--i:4" href="projeto%20ppa/simulador%20do%20sistema%20sola%28pode%20ter%20travamentos%29.html">
-              <span class="project-icon" aria-hidden="true">🪐</span>
-              <span class="project-name">Sistema solar</span>
-            </a>
-            <a class="project-link" style="--i:5" href="projeto%20ppa/tanque%20de%20ondas.html">
-              <span class="project-icon" aria-hidden="true">〰</span>
-              <span class="project-name">Tanque de ondas</span>
-            </a>
-          </nav>
-        </div>
       </div>
 
-      <p class="hint">Seis experiências interativas • toque em qualquer lugar para interagir</p>
-    </section>
+    </div>
   </main>
 
-  <footer>Projeto PPA 2026</footer>
+  <!-- Rodapé discreto -->
+  <footer class="fixed bottom-0 inset-x-0 z-10 pb-5 px-4 text-center pointer-events-none">
+    <p class="text-[11px] sm:text-xs text-blue-300/45 tracking-wide">
+      Toque na tela para gerar ondas • Compatível com celular e computador
+    </p>
+  </footer>
+
+  <!-- Modal Centralizado (Garantido no centro da tela em qualquer resolução) -->
+  <div
+    id="simulator-modal"
+    class="modal-overlay fixed inset-0 z-40 flex items-center justify-center p-4 sm:p-6"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-heading"
+  >
+    <!-- Fundo escurecido com desfoque progressivo -->
+    <div id="modal-backdrop" class="modal-backdrop-layer fixed inset-0 bg-[#030b1a]/75" aria-hidden="true"></div>
+
+    <!-- Cartão do Menu Centralizado -->
+    <div class="modal-card relative z-10 w-full max-w-[430px] max-h-[85svh] flex flex-col rounded-3xl bg-[#091b3a]/95 border border-blue-400/25 shadow-[0_28px_80px_rgba(2,8,23,0.85),0_0_50px_rgba(37,99,235,0.2)] overflow-hidden">
+
+      <!-- Topo do Menu -->
+      <div class="modal-header-anim flex items-center justify-between px-5 pt-5 pb-3.5 border-b border-blue-400/12 shrink-0">
+        <div>
+          <h2 id="modal-heading" class="text-sm font-semibold text-white tracking-tight">
+            Selecionar simulador
+          </h2>
+          <p class="text-[11px] text-blue-300/65 mt-0.5">
+            Escolha uma experiência interativa
+          </p>
+        </div>
+
+        <button
+          id="close-menu-btn"
+          type="button"
+          aria-label="Fechar menu"
+          class="relative overflow-hidden inline-flex items-center justify-center w-9 h-9 rounded-full bg-blue-500/10 hover:bg-blue-500/25 text-blue-200 hover:text-white border border-blue-400/15 transition-colors active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Lista dos 6 Simuladores -->
+      <nav class="clean-scroll p-2.5 overflow-y-auto flex flex-col gap-1.5" aria-label="Lista de simuladores">
+
+        <a class="sim-item group relative overflow-hidden flex items-center justify-between gap-3 px-3.5 py-3 min-h-[58px] rounded-2xl border border-transparent hover:border-blue-400/25 hover:bg-blue-600/15 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300" style="--idx:0" href="projeto%20ppa/pendulo%20duplo.html">
+          <span class="flex items-center gap-3.5 min-w-0">
+            <span class="flex items-center justify-center w-10 h-10 shrink-0 rounded-xl bg-blue-500/15 border border-blue-400/20 text-blue-300 group-hover:bg-blue-500/30 group-hover:text-white group-hover:scale-105 transition-all duration-200">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                <path d="M12 3v7l5 7" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="12" cy="10" r="2" fill="currentColor"/>
+                <circle cx="17" cy="17" r="2.5"/>
+              </svg>
+            </span>
+            <span class="flex flex-col text-left min-w-0">
+              <span class="text-sm font-medium text-blue-50 group-hover:text-white truncate">Pêndulo duplo</span>
+              <span class="text-[11px] text-blue-300/60 truncate">Mecânica e sistemas caóticos</span>
+            </span>
+          </span>
+          <svg class="w-4 h-4 shrink-0 text-blue-400/55 group-hover:text-blue-200 group-hover:translate-x-1 transition-all duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+
+        <a class="sim-item group relative overflow-hidden flex items-center justify-between gap-3 px-3.5 py-3 min-h-[58px] rounded-2xl border border-transparent hover:border-blue-400/25 hover:bg-blue-600/15 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300" style="--idx:1" href="projeto%20ppa/simulador%20de%20efeito%20fotoeletrico.html">
+          <span class="flex items-center gap-3.5 min-w-0">
+            <span class="flex items-center justify-center w-10 h-10 shrink-0 rounded-xl bg-blue-500/15 border border-blue-400/20 text-blue-300 group-hover:bg-blue-500/30 group-hover:text-white group-hover:scale-105 transition-all duration-200">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"/>
+                <path d="M12 2v2.5m0 15V22M4.9 4.9l1.8 1.8m10.6 10.6 1.8 1.8M2 12h2.5m15 0H22M4.9 19.1l1.8-1.8m10.6-10.6 1.8-1.8" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="flex flex-col text-left min-w-0">
+              <span class="text-sm font-medium text-blue-50 group-hover:text-white truncate">Efeito fotoelétrico</span>
+              <span class="text-[11px] text-blue-300/60 truncate">Física quântica e fótons</span>
+            </span>
+          </span>
+          <svg class="w-4 h-4 shrink-0 text-blue-400/55 group-hover:text-blue-200 group-hover:translate-x-1 transition-all duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+
+        <a class="sim-item group relative overflow-hidden flex items-center justify-between gap-3 px-3.5 py-3 min-h-[58px] rounded-2xl border border-transparent hover:border-blue-400/25 hover:bg-blue-600/15 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300" style="--idx:2" href="projeto%20ppa/simulador%20de%20empuxo%20e%20princpio%20de%20arquimedes.html">
+          <span class="flex items-center gap-3.5 min-w-0">
+            <span class="flex items-center justify-center w-10 h-10 shrink-0 rounded-xl bg-blue-500/15 border border-blue-400/20 text-blue-300 group-hover:bg-blue-500/30 group-hover:text-white group-hover:scale-105 transition-all duration-200">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                <path d="M3 15c2-1.4 4-1.4 6 0s4 1.4 6 0 4-1.4 6 0" stroke-linecap="round"/>
+                <rect x="8.5" y="6" width="7" height="7" rx="1.5"/>
+              </svg>
+            </span>
+            <span class="flex flex-col text-left min-w-0">
+              <span class="text-sm font-medium text-blue-50 group-hover:text-white truncate">Empuxo e princípio de Arquimedes</span>
+              <span class="text-[11px] text-blue-300/60 truncate">Hidrostática e densidade</span>
+            </span>
+          </span>
+          <svg class="w-4 h-4 shrink-0 text-blue-400/55 group-hover:text-blue-200 group-hover:translate-x-1 transition-all duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+
+        <a class="sim-item group relative overflow-hidden flex items-center justify-between gap-3 px-3.5 py-3 min-h-[58px] rounded-2xl border border-transparent hover:border-blue-400/25 hover:bg-blue-600/15 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300" style="--idx:3" href="projeto%20ppa/simulador%20de%20lan%C3%A7amento%20obliquo.html">
+          <span class="flex items-center gap-3.5 min-w-0">
+            <span class="flex items-center justify-center w-10 h-10 shrink-0 rounded-xl bg-blue-500/15 border border-blue-400/20 text-blue-300 group-hover:bg-blue-500/30 group-hover:text-white group-hover:scale-105 transition-all duration-200">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                <path d="M4 19Q12 3 20 19" stroke-linecap="round" stroke-dasharray="2.5 3"/>
+                <circle cx="15" cy="11" r="2" fill="currentColor"/>
+              </svg>
+            </span>
+            <span class="flex flex-col text-left min-w-0">
+              <span class="text-sm font-medium text-blue-50 group-hover:text-white truncate">Lançamento oblíquo</span>
+              <span class="text-[11px] text-blue-300/60 truncate">Cinemática e trajetórias</span>
+            </span>
+          </span>
+          <svg class="w-4 h-4 shrink-0 text-blue-400/55 group-hover:text-blue-200 group-hover:translate-x-1 transition-all duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+
+        <a class="sim-item group relative overflow-hidden flex items-center justify-between gap-3 px-3.5 py-3 min-h-[58px] rounded-2xl border border-transparent hover:border-blue-400/25 hover:bg-blue-600/15 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300" style="--idx:4" href="projeto%20ppa/simulador%20do%20sistema%20sola%28pode%20ter%20travamentos%29.html">
+          <span class="flex items-center gap-3.5 min-w-0">
+            <span class="flex items-center justify-center w-10 h-10 shrink-0 rounded-xl bg-blue-500/15 border border-blue-400/20 text-blue-300 group-hover:bg-blue-500/30 group-hover:text-white group-hover:scale-105 transition-all duration-200">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"/>
+                <ellipse cx="12" cy="12" rx="9.5" ry="3.8" transform="rotate(-24 12 12)"/>
+              </svg>
+            </span>
+            <span class="flex flex-col text-left min-w-0">
+              <span class="text-sm font-medium text-blue-50 group-hover:text-white truncate">Sistema solar</span>
+              <span class="text-[11px] text-blue-300/60 truncate">Gravitação e órbitas</span>
+            </span>
+          </span>
+          <svg class="w-4 h-4 shrink-0 text-blue-400/55 group-hover:text-blue-200 group-hover:translate-x-1 transition-all duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+
+        <a class="sim-item group relative overflow-hidden flex items-center justify-between gap-3 px-3.5 py-3 min-h-[58px] rounded-2xl border border-transparent hover:border-blue-400/25 hover:bg-blue-600/15 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300" style="--idx:5" href="projeto%20ppa/tanque%20de%20ondas.html">
+          <span class="flex items-center gap-3.5 min-w-0">
+            <span class="flex items-center justify-center w-10 h-10 shrink-0 rounded-xl bg-blue-500/15 border border-blue-400/20 text-blue-300 group-hover:bg-blue-500/30 group-hover:text-white group-hover:scale-105 transition-all duration-200">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                <circle cx="12" cy="12" r="2" fill="currentColor"/>
+                <circle cx="12" cy="12" r="5.5" opacity="0.8"/>
+                <circle cx="12" cy="12" r="9" opacity="0.45"/>
+              </svg>
+            </span>
+            <span class="flex flex-col text-left min-w-0">
+              <span class="text-sm font-medium text-blue-50 group-hover:text-white truncate">Tanque de ondas</span>
+              <span class="text-[11px] text-blue-300/60 truncate">Ondulatória e interferência</span>
+            </span>
+          </span>
+          <svg class="w-4 h-4 shrink-0 text-blue-400/55 group-hover:text-blue-200 group-hover:translate-x-1 transition-all duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+
+      </nav>
+    </div>
+  </div>
 
   <script>
+    /**
+     * Motor minimalista de ondas harmônicas interativas e controle do modal.
+     * Sem temática espacial: foco em fluidez física, interferência de ondas e leveza.
+     */
     (() => {
-      const button = document.getElementById('select-button');
-      const menu = document.getElementById('project-menu');
-      const backdrop = document.getElementById('menu-backdrop');
-      const closeBtn = document.getElementById('menu-close');
-      const canvas = document.getElementById('stars');
-      const ctx = canvas.getContext('2d', { alpha: true });
+      try {
+        const canvas = document.getElementById('wave-canvas');
+        const ctx = canvas.getContext('2d', { alpha: true });
 
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const hasFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+        const openMenuBtn = document.getElementById('open-menu-btn');
+        const closeMenuBtn = document.getElementById('close-menu-btn');
+        const modal = document.getElementById('simulator-modal');
+        const modalBackdrop = document.getElementById('modal-backdrop');
+        const simLinks = Array.from(document.querySelectorAll('.sim-item'));
 
-      /* --- Menu acessível (Dropdown no PC / Bottom Sheet no Mobile) --- */
-      function setMenu(open) {
-        button.setAttribute('aria-expanded', String(open));
-        menu.classList.toggle('open', open);
-        backdrop.classList.toggle('open', open);
-      }
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const isFinePointer = window.matchMedia('(pointer: fine)').matches;
 
-      button.addEventListener('click', () => {
-        setMenu(button.getAttribute('aria-expanded') !== 'true');
-      });
+        let width = 0;
+        let height = 0;
+        let rafId = null;
+        let time = 0;
+        let isModalOpen = false;
 
-      closeBtn.addEventListener('click', () => {
-        setMenu(false);
-        button.focus();
-      });
+        // Ondas de clique que interagem fisicamente com as linhas harmônicas
+        let clickRipples = [];
+        let lastRippleStamp = 0;
+        let lastDragStamp = 0;
 
-      backdrop.addEventListener('click', () => setMenu(false));
+        // Rastreamento suave do ponteiro (desktop)
+        const pointer = {
+          x: -999,
+          y: -999,
+          sx: -999,
+          sy: -999,
+          active: false
+        };
 
-      document.addEventListener('click', event => {
-        if (!event.target.closest('.project-picker')) setMenu(false);
-      });
+        // Configuração das linhas harmônicas minimalistas em tons de azul
+        const harmonicWaves = [
+          { offsetY: -68, amp: 14, freq: 0.0042, speed: 0.011, phase: 0.0, alpha: 0.13, width: 1.0 },
+          { offsetY: -36, amp: 20, freq: 0.0055, speed: 0.015, phase: 1.2, alpha: 0.20, width: 1.2 },
+          { offsetY: -8,  amp: 24, freq: 0.0036, speed: 0.009, phase: 2.5, alpha: 0.28, width: 1.4 },
+          { offsetY: 18,  amp: 18, freq: 0.0062, speed: 0.017, phase: 3.8, alpha: 0.22, width: 1.2 },
+          { offsetY: 48,  amp: 22, freq: 0.0048, speed: 0.012, phase: 5.0, alpha: 0.16, width: 1.1 },
+          { offsetY: 82,  amp: 15, freq: 0.0034, speed: 0.008, phase: 0.7, alpha: 0.11, width: 1.0 }
+        ];
 
-      document.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && menu.classList.contains('open')) {
-          setMenu(false);
-          button.focus();
+        /**
+         * Garante que o loop de animação esteja ativo sempre que necessário.
+         */
+        function ensureLoopRunning() {
+          if (!rafId && !document.hidden) {
+            rafId = requestAnimationFrame(drawScene);
+          }
         }
-      });
 
-      /* --- Efeito Ripple nos botões e cards --- */
-      function spawnRipple(el, clientX, clientY) {
-        if (reduceMotion) return;
-        const rect = el.getBoundingClientRect();
-        const size = Math.max(rect.width, rect.height) * 0.9;
-        const ripple = document.createElement('span');
-        ripple.className = 'ripple';
-        ripple.style.width = ripple.style.height = size + 'px';
-        ripple.style.left = (clientX - rect.left) + 'px';
-        ripple.style.top = (clientY - rect.top) + 'px';
-        el.appendChild(ripple);
-        ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
-      }
+        /**
+         * Ajusta o tamanho do canvas e limita o DPR para garantir 60fps no celular e PC.
+         */
+        function resizeCanvas() {
+          width = window.innerWidth;
+          height = window.innerHeight;
+          const dpr = Math.min(window.devicePixelRatio || 1, width < 640 ? 1.5 : 2);
 
-      button.addEventListener('pointerdown', e => spawnRipple(button, e.clientX, e.clientY));
+          canvas.width = Math.floor(width * dpr);
+          canvas.height = Math.floor(height * dpr);
+          canvas.style.width = `${width}px`;
+          canvas.style.height = `${height}px`;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      document.querySelectorAll('.project-link').forEach(link => {
-        link.addEventListener('pointerdown', e => spawnRipple(link, e.clientX, e.clientY));
+          if (reduceMotion && clickRipples.length === 0) {
+            drawScene();
+          }
+        }
 
-        link.addEventListener('click', e => {
-          if (reduceMotion || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-          e.preventDefault();
-          const href = link.href;
-          document.body.classList.add('launching');
-          setTimeout(() => { window.location.href = href; }, 190);
-        });
-      });
+        /**
+         * Cria ondas concêntricas bem visíveis e pulso luminoso no ponto tocado/clicado.
+         */
+        function createWaveRipple(x, y, strength = 1) {
+          if (!Number.isFinite(x) || !Number.isFinite(y)) return;
 
-      // Restaura visibilidade caso o usuário volte usando o botão Voltar do navegador
-      window.addEventListener('pageshow', () => document.body.classList.remove('launching'));
-
-      /* --- Fundo Espacial Animado + Explosão Estelar ao Clicar --- */
-      const STAR_COLORS = ['220,235,255', '155,228,255', '208,185,255', '255,212,248'];
-      let width = 0;
-      let height = 0;
-      let lastWidth = 0;
-      let stars = [];
-      let meteors = [];
-      let bursts = [];
-      let rings = [];
-      let pointer = { x: 0, y: 0, tx: 0, ty: 0 };
-      let rafId = null;
-      let lastTime = 0;
-      let nextMeteorIn = 180; // frames (~3s)
-
-      function createStars() {
-        const isMobile = width < 640;
-        const density = isMobile ? 9500 : 7200;
-        const maxCount = isMobile ? 95 : 185;
-        const count = Math.min(maxCount, Math.max(48, Math.floor((width * height) / density)));
-
-        stars = Array.from({ length: count }, () => {
-          const depth = Math.random(); // 0 = fundo, 1 = frente
-          return {
-            x: Math.random() * width,
-            y: Math.random() * height,
-            radius: 0.35 + depth * 1.35,
-            depth,
-            alpha: 0.2 + depth * 0.55,
-            phase: Math.random() * Math.PI * 2,
-            twinkleSpeed: 0.012 + Math.random() * 0.025,
-            vx: -(0.03 + depth * 0.12),
-            vy: -(0.015 + depth * 0.05),
-            color: STAR_COLORS[Math.floor(Math.random() * STAR_COLORS.length)]
-          };
-        });
-      }
-
-      function spawnMeteor() {
-        const startX = Math.random() * width * 0.9 + width * 0.1;
-        const startY = Math.random() * height * 0.42;
-        const speed = 7 + Math.random() * 5;
-        const angle = Math.PI * (0.68 + Math.random() * 0.14);
-        meteors.push({
-          x: startX,
-          y: startY,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          len: 55 + Math.random() * 55,
-          life: 1,
-          decay: 0.018 + Math.random() * 0.012
-        });
-      }
-
-      function spawnClickEffect(x, y) {
-        if (reduceMotion) return;
-        const isMobile = width < 640;
-        const count = isMobile ? 10 : 16;
-
-        // Onda de choque cósmica
-        rings.push({
-          x,
-          y,
-          radius: 4,
-          maxRadius: isMobile ? 64 : 86,
-          alpha: 0.72
-        });
-
-        // Partículas estelares
-        for (let i = 0; i < count; i++) {
-          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-          const speed = 1.4 + Math.random() * 3.4;
-          bursts.push({
+          clickRipples.push({
             x,
             y,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
-            radius: 1.1 + Math.random() * 1.9,
-            life: 1,
-            decay: 0.022 + Math.random() * 0.018,
-            color: STAR_COLORS[i % STAR_COLORS.length]
+            radius: 4,
+            maxRadius: (width < 640 ? 220 : 320) * strength,
+            alpha: Math.min(0.95, 0.82 * strength),
+            glowAlpha: Math.min(0.55, 0.42 * strength),
+            strength
+          });
+
+          // Limita quantidade simultânea para manter fluidez total no mobile
+          if (clickRipples.length > 14) {
+            clickRipples.shift();
+          }
+
+          ensureLoopRunning();
+        }
+
+        /**
+         * Efeito Ripple interno em botões e itens do menu.
+         */
+        function createButtonRipple(el, clientX, clientY) {
+          const rect = el.getBoundingClientRect();
+          const size = Math.max(rect.width, rect.height);
+          const span = document.createElement('span');
+          span.className = 'click-ripple';
+          span.style.width = `${size}px`;
+          span.style.height = `${size}px`;
+          span.style.left = `${clientX - rect.left - size / 2}px`;
+          span.style.top = `${clientY - rect.top - size / 2}px`;
+          el.appendChild(span);
+          span.addEventListener('animationend', () => span.remove(), { once: true });
+        }
+
+        /**
+         * Desenha o fundo minimalista de ondas harmônicas e os anéis de interferência ao tocar.
+         */
+        function drawScene() {
+          ctx.clearRect(0, 0, width, height);
+
+          if (pointer.active && !reduceMotion) {
+            pointer.sx += (pointer.x - pointer.sx) * 0.08;
+            pointer.sy += (pointer.y - pointer.sy) * 0.08;
+          }
+
+          const centerY = height * 0.54;
+          const step = width < 640 ? 11 : 9;
+
+          // 1. Desenha as linhas harmônicas fluidas
+          for (let w = 0; w < harmonicWaves.length; w++) {
+            const wave = harmonicWaves[w];
+            const baseY = centerY + wave.offsetY;
+
+            const strokeGrad = ctx.createLinearGradient(0, baseY, width, baseY);
+            strokeGrad.addColorStop(0, 'rgba(96, 165, 250, 0)');
+            strokeGrad.addColorStop(0.18, `rgba(147, 197, 253, ${wave.alpha})`);
+            strokeGrad.addColorStop(0.5, `rgba(96, 165, 250, ${wave.alpha * 1.3})`);
+            strokeGrad.addColorStop(0.82, `rgba(147, 197, 253, ${wave.alpha})`);
+            strokeGrad.addColorStop(1, 'rgba(96, 165, 250, 0)');
+
+            ctx.beginPath();
+            ctx.strokeStyle = strokeGrad;
+            ctx.lineWidth = wave.width;
+
+            for (let x = 0; x <= width + step; x += step) {
+              const primary = Math.sin(x * wave.freq + time * wave.speed + wave.phase) * wave.amp;
+              const secondary = Math.cos(x * (wave.freq * 1.9) - time * (wave.speed * 0.7)) * (wave.amp * 0.28);
+              let y = baseY + primary + secondary;
+
+              // Influência suave do cursor (desktop)
+              if (pointer.active && !reduceMotion) {
+                const dx = x - pointer.sx;
+                const dy = y - pointer.sy;
+                const dist = Math.hypot(dx, dy);
+                if (dist < 175) {
+                  const pull = Math.cos((dist / 175) * (Math.PI / 2));
+                  y -= pull * 18;
+                }
+              }
+
+              // Perturbação física visível causada pelas ondas de toque/clique
+              for (let r = 0; r < clickRipples.length; r++) {
+                const rip = clickRipples[r];
+                const dist = Math.hypot(x - rip.x, y - rip.y);
+                const diff = dist - rip.radius;
+                if (Math.abs(diff) < 72) {
+                  const wavePulse = Math.exp(-(diff * diff) / 980) * Math.sin(diff * 0.13);
+                  y += wavePulse * 34 * (rip.alpha / 0.82);
+                }
+              }
+
+              if (x === 0) {
+                ctx.moveTo(x, y);
+              } else {
+                ctx.lineTo(x, y);
+              }
+            }
+
+            ctx.stroke();
+          }
+
+          // 2. Desenha os anéis concêntricos e o brilho radial no ponto tocado/clicado
+          for (let i = clickRipples.length - 1; i >= 0; i--) {
+            const rip = clickRipples[i];
+            rip.radius += (rip.maxRadius - rip.radius) * 0.052 + 1.65;
+            rip.alpha *= 0.962;
+            rip.glowAlpha *= 0.92;
+
+            // Pulso radial suave no centro do toque
+            if (rip.glowAlpha > 0.015) {
+              const glowRadius = Math.min(95, rip.radius * 0.75 + 16);
+              const radialGrad = ctx.createRadialGradient(rip.x, rip.y, 0, rip.x, rip.y, glowRadius);
+              radialGrad.addColorStop(0, `rgba(191, 219, 254, ${rip.glowAlpha})`);
+              radialGrad.addColorStop(0.55, `rgba(59, 130, 246, ${rip.glowAlpha * 0.45})`);
+              radialGrad.addColorStop(1, 'rgba(37, 99, 235, 0)');
+
+              ctx.beginPath();
+              ctx.arc(rip.x, rip.y, glowRadius, 0, Math.PI * 2);
+              ctx.fillStyle = radialGrad;
+              ctx.fill();
+            }
+
+            // 1º Anel externo principal (nítido e luminoso)
+            ctx.beginPath();
+            ctx.arc(rip.x, rip.y, rip.radius, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(186, 230, 253, ${rip.alpha})`;
+            ctx.lineWidth = 2.1;
+            ctx.stroke();
+
+            // 2º Anel intermediário harmônico
+            if (rip.radius > 16) {
+              ctx.beginPath();
+              ctx.arc(rip.x, rip.y, rip.radius * 0.68, 0, Math.PI * 2);
+              ctx.strokeStyle = `rgba(96, 165, 250, ${rip.alpha * 0.78})`;
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+            }
+
+            // 3º Anel interno de eco
+            if (rip.radius > 34) {
+              ctx.beginPath();
+              ctx.arc(rip.x, rip.y, rip.radius * 0.38, 0, Math.PI * 2);
+              ctx.strokeStyle = `rgba(59, 130, 246, ${rip.alpha * 0.55})`;
+              ctx.lineWidth = 1.1;
+              ctx.stroke();
+            }
+
+            if (rip.alpha < 0.014) {
+              clickRipples.splice(i, 1);
+            }
+          }
+
+          if (!reduceMotion) {
+            time += 1;
+          }
+
+          // Continua animando se o movimento normal estiver ativo ou se houver ondas de toque na tela
+          if (!reduceMotion || clickRipples.length > 0) {
+            rafId = requestAnimationFrame(drawScene);
+          } else {
+            rafId = null;
+          }
+        }
+
+        /**
+         * Abre ou fecha o menu centralizado de simuladores com animação fluida.
+         */
+        function toggleModal(open) {
+          isModalOpen = open;
+          openMenuBtn.setAttribute('aria-expanded', String(open));
+          modal.classList.toggle('is-open', open);
+
+          if (open) {
+            createWaveRipple(width / 2, height / 2, 1.25);
+            setTimeout(() => closeMenuBtn.focus({ preventScroll: true }), 90);
+          } else {
+            openMenuBtn.focus({ preventScroll: true });
+          }
+        }
+
+        // Eventos de abertura e fechamento do menu
+        openMenuBtn.addEventListener('click', (e) => {
+          const rect = openMenuBtn.getBoundingClientRect();
+          const x = e.clientX || rect.left + rect.width / 2;
+          const y = e.clientY || rect.top + rect.height / 2;
+          triggerTapWave(x, y, 1.15);
+          toggleModal(true);
+        });
+
+        closeMenuBtn.addEventListener('click', () => toggleModal(false));
+        modalBackdrop.addEventListener('click', () => toggleModal(false));
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && isModalOpen) {
+            toggleModal(false);
+          }
+        });
+
+        // Micro-atração magnética sutil no botão principal (apenas mouse desktop)
+        if (isFinePointer && !reduceMotion) {
+          openMenuBtn.addEventListener('pointermove', (e) => {
+            const rect = openMenuBtn.getBoundingClientRect();
+            const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.12;
+            const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.16;
+            openMenuBtn.style.transform = `translate(${dx}px, ${dy}px)`;
+          });
+
+          openMenuBtn.addEventListener('pointerleave', () => {
+            openMenuBtn.style.transform = '';
           });
         }
-      }
 
-      window.addEventListener('pointerdown', e => {
-        spawnClickEffect(e.clientX, e.clientY);
-      }, { passive: true });
+        // Transição suave ao selecionar um simulador
+        simLinks.forEach((link) => {
+          link.addEventListener('click', (e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+              return;
+            }
+            e.preventDefault();
+            const destination = link.href;
+            triggerTapWave(e.clientX || width / 2, e.clientY || height / 2, 1.35);
+            document.body.classList.add('page-leaving');
+            setTimeout(() => {
+              window.location.href = destination;
+            }, 240);
+          });
+        });
 
-      if (hasFinePointer && !reduceMotion) {
-        window.addEventListener('pointermove', e => {
-          pointer.tx = (e.clientX / width - 0.5) * 26;
-          pointer.ty = (e.clientY / height - 0.5) * 26;
+        /**
+         * Dispara onda evitando duplicação entre touchstart e pointerdown no celular.
+         */
+        function triggerTapWave(x, y, strength = 1) {
+          const now = performance.now();
+          if (now - lastRippleStamp < 45) return;
+          lastRippleStamp = now;
+          createWaveRipple(x, y, strength);
+        }
+
+        // Interação global de ponteiro, clique e toque (PC e Mobile)
+        window.addEventListener('pointermove', (e) => {
+          if (!pointer.active) {
+            pointer.sx = e.clientX;
+            pointer.sy = e.clientY;
+          }
+          pointer.x = e.clientX;
+          pointer.y = e.clientY;
+          pointer.active = true;
+
+          // Rastro suave de ondas ao arrastar o dedo ou clicar e arrastar no PC
+          if (e.buttons > 0 || e.pointerType === 'touch') {
+            const now = performance.now();
+            if (now - lastDragStamp > 65) {
+              lastDragStamp = now;
+              createWaveRipple(e.clientX, e.clientY, 0.58);
+            }
+          }
         }, { passive: true });
-      }
 
-      function resize(forceRebuild = false) {
-        const nextWidth = window.innerWidth;
-        const nextHeight = window.innerHeight;
-        const heightDiff = Math.abs(nextHeight - height);
+        window.addEventListener('pointerleave', () => {
+          pointer.active = false;
+        });
 
-        // Evita reconstruir estrelas a cada micro-ajuste da barra de endereço no celular
-        const shouldRebuild = forceRebuild || nextWidth !== lastWidth || heightDiff > 140;
+        // Suporte garantido tanto para pointerdown quanto touchstart em qualquer navegador móvel
+        document.addEventListener('pointerdown', (e) => {
+          triggerTapWave(e.clientX, e.clientY, 1.05);
 
-        width = nextWidth;
-        height = nextHeight;
-        lastWidth = nextWidth;
-
-        const maxDpr = width < 640 ? 1.5 : 2;
-        const ratio = Math.min(window.devicePixelRatio || 1, maxDpr);
-
-        canvas.width = Math.floor(width * ratio);
-        canvas.height = Math.floor(height * ratio);
-        canvas.style.width = width + 'px';
-        canvas.style.height = height + 'px';
-        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-
-        if (shouldRebuild || stars.length === 0) createStars();
-        if (reduceMotion) renderFrame(0);
-      }
-
-      function renderFrame(dt) {
-        ctx.clearRect(0, 0, width, height);
-
-        // Suavização da paralaxe
-        pointer.x += (pointer.tx - pointer.x) * 0.05 * dt;
-        pointer.y += (pointer.ty - pointer.y) * 0.05 * dt;
-
-        // 1. Estrelas com deriva + cintilação
-        for (const s of stars) {
-          if (!reduceMotion) {
-            s.x += s.vx * dt;
-            s.y += s.vy * dt;
-            s.phase += s.twinkleSpeed * dt;
-
-            if (s.x < -10) s.x = width + 10;
-            if (s.y < -10) s.y = height + 10;
+          const interactive = e.target.closest('button, a');
+          if (interactive) {
+            createButtonRipple(interactive, e.clientX, e.clientY);
           }
+        }, { passive: true });
 
-          const px = s.x - pointer.x * s.depth;
-          const py = s.y - pointer.y * s.depth;
-          const twinkle = reduceMotion ? 0 : Math.sin(s.phase) * 0.24;
-          const alpha = Math.max(0.08, Math.min(1, s.alpha + twinkle));
-
-          ctx.beginPath();
-          ctx.arc(px, py, s.radius, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${s.color},${alpha})`;
-          ctx.fill();
-        }
-
-        if (reduceMotion) return;
-
-        // 2. Estrelas cadentes (meteoros)
-        nextMeteorIn -= dt;
-        if (nextMeteorIn <= 0) {
-          spawnMeteor();
-          nextMeteorIn = 210 + Math.random() * 260;
-        }
-
-        for (let i = meteors.length - 1; i >= 0; i--) {
-          const m = meteors[i];
-          m.x += m.vx * dt;
-          m.y += m.vy * dt;
-          m.life -= m.decay * dt;
-
-          if (m.life <= 0) {
-            meteors.splice(i, 1);
-            continue;
+        document.addEventListener('touchstart', (e) => {
+          if (e.touches && e.touches.length > 0) {
+            const t = e.touches[0];
+            triggerTapWave(t.clientX, t.clientY, 1.05);
           }
+        }, { passive: true });
 
-          const mag = Math.hypot(m.vx, m.vy);
-          const tailX = m.x - (m.vx / mag) * m.len;
-          const tailY = m.y - (m.vy / mag) * m.len;
-
-          const grad = ctx.createLinearGradient(m.x, m.y, tailX, tailY);
-          grad.addColorStop(0, `rgba(210,245,255,${m.life})`);
-          grad.addColorStop(1, 'rgba(130,170,255,0)');
-
-          ctx.beginPath();
-          ctx.moveTo(m.x, m.y);
-          ctx.lineTo(tailX, tailY);
-          ctx.strokeStyle = grad;
-          ctx.lineWidth = 1.6;
-          ctx.stroke();
-        }
-
-        // 3. Ondas de choque do clique
-        for (let i = rings.length - 1; i >= 0; i--) {
-          const r = rings[i];
-          r.radius += (r.maxRadius - r.radius) * 0.14 * dt;
-          r.alpha -= 0.028 * dt;
-
-          if (r.alpha <= 0.01) {
-            rings.splice(i, 1);
-            continue;
+        // Economia de energia: pausa animação quando a aba não está visível
+        document.addEventListener('visibilitychange', () => {
+          if (reduceMotion) return;
+          if (document.hidden && rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          } else if (!document.hidden && !rafId) {
+            rafId = requestAnimationFrame(() => drawScene(false));
           }
+        });
 
-          ctx.beginPath();
-          ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(114,234,255,${r.alpha})`;
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
+        // Restaura estado visual ao retornar pelo histórico do navegador
+        window.addEventListener('pageshow', () => {
+          document.body.classList.remove('page-leaving');
+        });
+
+        window.addEventListener('resize', resizeCanvas, { passive: true });
+        resizeCanvas();
+        if (!reduceMotion) {
+          rafId = requestAnimationFrame(() => drawScene(false));
         }
-
-        // 4. Partículas estelares do clique
-        for (let i = bursts.length - 1; i >= 0; i--) {
-          const p = bursts[i];
-          p.x += p.vx * dt;
-          p.y += p.vy * dt;
-          p.vx *= Math.pow(0.94, dt);
-          p.vy *= Math.pow(0.94, dt);
-          p.life -= p.decay * dt;
-
-          if (p.life <= 0) {
-            bursts.splice(i, 1);
-            continue;
-          }
-
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.radius * p.life, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${p.color},${p.life})`;
-          ctx.fill();
-        }
+      } catch (error) {
+        console.error('Erro ao inicializar a interface:', error);
       }
-
-      function animate(now) {
-        if (!lastTime) lastTime = now;
-        const dt = Math.min((now - lastTime) / 16.667, 2.5);
-        lastTime = now;
-
-        renderFrame(dt);
-        rafId = requestAnimationFrame(animate);
-      }
-
-      document.addEventListener('visibilitychange', () => {
-        if (reduceMotion) return;
-        if (document.hidden) {
-          cancelAnimationFrame(rafId);
-          rafId = null;
-        } else if (!rafId) {
-          lastTime = 0;
-          rafId = requestAnimationFrame(animate);
-        }
-      });
-
-      window.addEventListener('resize', () => resize(false), { passive: true });
-      resize(true);
-      if (!reduceMotion) rafId = requestAnimationFrame(animate);
     })();
   </script>
 </body>
