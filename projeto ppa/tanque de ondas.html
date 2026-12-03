@@ -125,7 +125,7 @@
 
       <button id="btnTheme" title="Alternar Tema Claro/Escuro (Projetor)" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition active:scale-95" aria-label="Tema">
         <svg id="iconSun" class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
         </svg>
         <svg id="iconMoon" class="w-4 h-4 hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
@@ -153,41 +153,34 @@
         <canvas id="glWaterCanvas" class="absolute inset-0 w-full h-full"></canvas>
         <canvas id="overlayCanvas" class="absolute inset-0 w-full h-full"></canvas>
 
-        <!-- HUD SUPERIOR ESQUERDO -->
-        <div class="absolute top-2.5 left-2.5 pointer-events-none bg-slate-950/75 backdrop-blur-md border border-slate-700/70 rounded-xl px-2.5 py-1.5 text-[11px] sm:text-xs font-mono shadow-lg space-y-0.5">
-          <div class="text-cyan-300 font-bold">λ = <span id="hudLambda">4.00</span> cm</div>
-          <div class="text-slate-300">f = <span id="hudFreq">6.0</span> Hz | v = <span id="hudVel">24</span> cm/s</div>
-          <div id="hudHint" class="text-[10px] font-sans text-emerald-300/95 pt-0.5">Arraste o sensor verde para medir</div>
-        </div>
-
         <!-- FERRAMENTAS DO MODO TANQUE LIVRE -->
-        <div id="freeTankTools" class="hidden absolute top-2.5 right-2.5 bg-slate-900/90 backdrop-blur-md border border-slate-700 rounded-xl p-1.5 flex items-center gap-1 shadow-lg z-10">
-          <button data-tool="ripple" class="free-tool-btn px-2.5 py-1 rounded-lg bg-cyan-600 text-white text-xs font-bold">💧 Tocar Água</button>
-          <button data-tool="wall" class="free-tool-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold">🧱 Barreira</button>
-          <button data-tool="erase" class="free-tool-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold">🧹 Apagar</button>
+        <div id="freeTankTools" class="hidden absolute top-2 right-2 bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-xl p-1 flex items-center gap-1 shadow-lg z-10">
+          <button data-tool="ripple" class="free-tool-btn px-2 py-1 rounded-lg bg-cyan-600 text-white text-[11px] font-bold whitespace-nowrap">💧 Tocar</button>
+          <button data-tool="wall" class="free-tool-btn px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-semibold whitespace-nowrap">🧱 Barreira</button>
+          <button data-tool="erase" class="free-tool-btn px-2 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-semibold whitespace-nowrap">🧹 Apagar</button>
         </div>
 
-        <!-- BARRA FLUTUANTE INFERIOR -->
-        <div class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 pointer-events-none z-10">
-          <div class="flex items-center gap-1.5 pointer-events-auto">
-            <button id="btnPause" class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-lg flex items-center gap-1.5 transition">
+        <!-- BARRA FLUTUANTE INFERIOR DISCRETA E EM LINHA ÚNICA -->
+        <div class="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-1.5 pointer-events-none z-10">
+          <div class="flex items-center gap-1 pointer-events-auto shrink-0">
+            <button id="btnPause" class="px-2.5 py-1.5 rounded-lg bg-cyan-600/95 hover:bg-cyan-500 active:scale-95 text-white font-bold text-xs whitespace-nowrap shadow-md transition">
               <span id="pauseLabel">Pausar</span>
             </button>
 
-            <button id="btnStep" title="Avançar 1 Passo" class="p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 backdrop-blur-md border border-slate-700 text-slate-100 shadow-lg transition" aria-label="Avançar">
+            <button id="btnStep" title="Avançar 1 Passo" class="p-1.5 rounded-lg bg-slate-900/85 hover:bg-slate-800 active:scale-95 backdrop-blur-md border border-slate-700/80 text-slate-100 shadow-md transition shrink-0" aria-label="Avançar">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 4l10 8-10 8V4zm14 1v14" />
               </svg>
             </button>
 
-            <button id="btnCalm" class="px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 backdrop-blur-md border border-slate-700 text-slate-200 font-semibold text-xs sm:text-sm shadow-lg transition">
-              Limpar Água
+            <button id="btnCalm" class="px-2.5 py-1.5 rounded-lg bg-slate-900/85 hover:bg-slate-800 active:scale-95 backdrop-blur-md border border-slate-700/80 text-slate-200 font-semibold text-xs whitespace-nowrap shadow-md transition">
+              Limpar
             </button>
           </div>
 
-          <div id="probeQuickBadge" class="pointer-events-none bg-slate-950/80 backdrop-blur-md border border-emerald-500/40 rounded-xl px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold text-emerald-300 shadow-lg truncate max-w-[50%]">
-            Sonda: Construtiva
-          </div>
+          <button id="probeQuickBadge" title="Abrir Osciloscópio da Sonda" class="pointer-events-auto bg-slate-950/80 hover:bg-slate-900 active:scale-95 backdrop-blur-md border border-emerald-500/40 rounded-lg px-2 py-1.5 text-[11px] font-mono font-semibold text-emerald-300 shadow-md whitespace-nowrap truncate transition">
+            Construtiva · 0.0λ
+          </button>
         </div>
       </div>
     </section>
@@ -210,6 +203,22 @@
           <div class="flex items-center justify-between">
             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Parâmetros da Onda</h2>
             <button id="btnResetParams" class="text-xs font-semibold text-cyan-400 hover:text-cyan-300">Restaurar</button>
+          </div>
+
+          <!-- Barra Compacta de Leitura ao Vivo (Movida para fora da água) -->
+          <div class="grid grid-cols-3 gap-1.5 p-2 rounded-xl bg-slate-950/75 border border-slate-800 text-center font-mono">
+            <div>
+              <div class="text-[10px] font-sans text-slate-400">Comp. Onda (λ)</div>
+              <div class="text-xs font-bold text-cyan-300"><span id="hudLambda">4.00</span> cm</div>
+            </div>
+            <div class="border-x border-slate-800">
+              <div class="text-[10px] font-sans text-slate-400">Frequência (f)</div>
+              <div class="text-xs font-bold text-slate-200"><span id="hudFreq">6.0</span> Hz</div>
+            </div>
+            <div>
+              <div class="text-[10px] font-sans text-slate-400">Velocidade (v)</div>
+              <div class="text-xs font-bold text-slate-200"><span id="hudVel">24</span> cm/s</div>
+            </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
@@ -1130,10 +1139,14 @@
 
           if (distToInt < 0.14) {
             statusText = 'Interferência Construtiva';
+            shortStatus = 'Construtiva';
             badgeClass = 'bg-emerald-500/25 text-emerald-300';
           } else if (distToHalf < 0.14) {
             statusText = 'Interferência Destrutiva';
+            shortStatus = 'Destrutiva';
             badgeClass = 'bg-rose-500/25 text-rose-300';
+          } else {
+            shortStatus = 'Intermediária';
           }
 
           document.getElementById('probeR12').textContent = `${r1.toFixed(1)} / ${r2.toFixed(1)}`;
@@ -1143,13 +1156,13 @@
           const typeEl = document.getElementById('probeType');
           typeEl.textContent = statusText;
           typeEl.className = `text-[11px] font-bold px-2 py-0.5 rounded-full ${badgeClass}`;
-          document.getElementById('probeQuickBadge').textContent = `Sonda: ${statusText} (${ratio.toFixed(2)}λ)`;
+          document.getElementById('probeQuickBadge').textContent = `${shortStatus} · ${ratio.toFixed(1)}λ`;
         } else {
           document.getElementById('probeR12').textContent = 'Fonte Única';
           document.getElementById('probeDr').textContent = '—';
           document.getElementById('probeLambdaRatio').textContent = '—';
           document.getElementById('probeType').textContent = 'Difração';
-          document.getElementById('probeQuickBadge').textContent = `Sonda: Amplitude ${Math.abs(sampleVal).toFixed(2)}`;
+          document.getElementById('probeQuickBadge').textContent = `Amp · ${Math.abs(sampleVal).toFixed(2)}`;
         }
 
         const sw = scopeCanvas.width;
@@ -1334,14 +1347,6 @@
         document.getElementById('ctrlPhase').classList.toggle('hidden', newMode !== 'two_sources');
         document.getElementById('freeTankTools').classList.toggle('hidden', newMode !== 'free_tank');
 
-        const hints = {
-          double_slit: 'Arraste o sensor verde para medir interferência',
-          two_sources: 'Arraste as fontes S₁, S₂ ou o sensor verde na água',
-          single_slit: 'Ajuste a largura (a) para observar a difração',
-          free_tank: 'Toque na água ou desenhe barreiras refletoras',
-        };
-        document.getElementById('hudHint').textContent = hints[newMode];
-
         if (newMode === 'free_tank') {
           wallMask.fill(0);
         } else {
@@ -1437,6 +1442,18 @@
         state.showProbe = e.target.checked;
         document.getElementById('probeCard').classList.toggle('hidden', !state.showProbe);
         document.getElementById('probeQuickBadge').classList.toggle('hidden', !state.showProbe);
+      });
+
+      // Toque na pílula inferior da sonda abre/alterna direto para o osciloscópio na aba Visual & Sonda
+      document.getElementById('probeQuickBadge').addEventListener('click', () => {
+        const visualTabBtn = document.querySelector('.tab-btn[data-tab="analise"]');
+        if (visualTabBtn && window.innerWidth < 1024) {
+          visualTabBtn.click();
+        }
+        const probeCard = document.getElementById('probeCard');
+        if (probeCard) {
+          probeCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
       });
 
       function applyPreset(name) {
