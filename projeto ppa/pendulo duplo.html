@@ -1,0 +1,2129 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Pêndulo Duplo 2D</title>
+  <style>
+    /* ==========================================================================
+       VARIÁVEIS DE TEMA E TOKENS DE DESIGN
+       ========================================================================== */
+    :root {
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-full: 9999px;
+
+      --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+      --transition-smooth: 280ms cubic-bezier(0.22, 1, 0.36, 1);
+
+      --panel-width: 340px;
+      --touch-min: 44px;
+    }
+
+    /* Tema Escuro (Padrão) */
+    [data-theme="dark"] {
+      --bg-app: #080c14;
+      --bg-surface: rgba(15, 23, 42, 0.84);
+      --bg-surface-solid: #0f172a;
+      --bg-elevated: rgba(30, 41, 59, 0.85);
+      --bg-hover: rgba(51, 65, 85, 0.7);
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --accent-contrast: #082f49;
+      --accent-soft: rgba(56, 189, 248, 0.15);
+
+      --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.55);
+
+      --slider-track: rgba(148, 163, 184, 0.24);
+      --backdrop: rgba(2, 6, 23, 0.72);
+    }
+
+    /* Tema Claro */
+    [data-theme="light"] {
+      --bg-app: #f1f5f9;
+      --bg-surface: rgba(255, 255, 255, 0.88);
+      --bg-surface-solid: #ffffff;
+      --bg-elevated: rgba(241, 245, 249, 0.92);
+      --bg-hover: rgba(226, 232, 240, 0.9);
+      --border-subtle: rgba(15, 23, 42, 0.1);
+      --border-strong: rgba(15, 23, 42, 0.2);
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-contrast: #ffffff;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+
+      --shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.16);
+
+      --slider-track: rgba(15, 23, 42, 0.14);
+      --backdrop: rgba(15, 23, 42, 0.48);
+    }
+
+    /* ==========================================================================
+       RESET E BASE MOBILE-FIRST
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overscroll-behavior: none;
+      transition: background-color var(--transition-smooth), color var(--transition-smooth);
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* ==========================================================================
+       LAYOUT PRINCIPAL (CANVAS + PAINEL RESPONSIVO)
+       ========================================================================== */
+    .app-shell {
+      position: relative;
+      display: flex;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .stage-area {
+      position: relative;
+      flex: 1 1 auto;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #simCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: default;
+    }
+
+    #simCanvas.is-hovering {
+      cursor: grab;
+    }
+
+    #simCanvas.is-dragging {
+      cursor: grabbing;
+    }
+
+    /* ==========================================================================
+       BARRA SUPERIOR FLUTUANTE (HUD)
+       ========================================================================== */
+    .top-bar {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left));
+      right: max(12px, env(safe-area-inset-right));
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .brand-card {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: var(--radius-full);
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      flex-shrink: 0;
+      transition: background-color var(--transition-fast), opacity var(--transition-fast);
+    }
+
+    .status-dot.paused {
+      background: #f59e0b;
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+    }
+
+    .telemetry-line {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      min-width: var(--touch-min);
+      min-height: var(--touch-min);
+      padding: 0 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      transition: transform var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .icon-btn.accent-outline {
+      border-color: rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+    }
+
+    .icon-btn svg {
+      width: 19px;
+      height: 19px;
+      flex-shrink: 0;
+    }
+
+    .btn-label-desktop {
+      display: none;
+    }
+
+    /* ==========================================================================
+       DICA DE INTERAÇÃO (FADE-OUT AUTOMÁTICO)
+       ========================================================================== */
+    .drag-hint {
+      position: absolute;
+      bottom: calc(82px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 7px 14px;
+      border-radius: var(--radius-full);
+      background: var(--bg-surface);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      font-weight: 500;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 10;
+      opacity: 0.92;
+      transition: opacity 400ms ease, transform 400ms ease;
+    }
+
+    .drag-hint.hidden {
+      opacity: 0;
+      transform: translate(-50%, 8px);
+    }
+
+    /* ==========================================================================
+       DOCK INFERIOR DE CONTROLES RÁPIDOS
+       ========================================================================== */
+    .action-dock {
+      position: absolute;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-lg);
+      z-index: 20;
+      max-width: calc(100% - 20px);
+    }
+
+    .dock-btn {
+      min-width: var(--touch-min);
+      min-height: var(--touch-min);
+      padding: 0 12px;
+      border-radius: var(--radius-md);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      transition: transform var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
+    }
+
+    .dock-btn:hover {
+      background: var(--bg-hover);
+    }
+
+    .dock-btn:active {
+      transform: scale(0.95);
+    }
+
+    .dock-btn.primary {
+      background: var(--accent);
+      color: var(--accent-contrast);
+      padding: 0 16px;
+    }
+
+    .dock-btn.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .dock-btn.active-toggle {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .dock-btn svg {
+      width: 19px;
+      height: 19px;
+      flex-shrink: 0;
+    }
+
+    .dock-btn span {
+      display: none;
+    }
+
+    .dock-divider {
+      width: 1px;
+      height: 24px;
+      background: var(--border-subtle);
+      margin: 0 2px;
+    }
+
+    /* ==========================================================================
+       PAINEL DE PARÂMETROS (BOTTOM SHEET NO CELULAR / SIDEBAR NO PC)
+       ========================================================================== */
+    .controls-panel {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      max-height: 74dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-surface-solid);
+      border-top: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+      box-shadow: var(--shadow-lg);
+      z-index: 30;
+      transform: translateY(104%);
+      transition: transform var(--transition-smooth);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .controls-panel.is-open {
+      transform: translateY(0);
+    }
+
+    .sheet-handle-bar {
+      display: flex;
+      justify-content: center;
+      padding: 10px 0 4px;
+      cursor: pointer;
+    }
+
+    .sheet-handle {
+      width: 42px;
+      height: 5px;
+      border-radius: var(--radius-full);
+      background: var(--border-strong);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 18px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .panel-close-btn {
+      min-width: var(--touch-min);
+      min-height: var(--touch-min);
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      transition: background-color var(--transition-fast), color var(--transition-fast);
+    }
+
+    .panel-close-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .panel-body {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 16px 18px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .group-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .slider-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.85rem;
+    }
+
+    .slider-name {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .slider-value {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+    }
+
+    /* Slider customizado acessível ao toque */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 30px;
+      background: transparent;
+      cursor: pointer;
+      touch-action: pan-y;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 6px;
+      border-radius: var(--radius-full);
+      background: var(--slider-track);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: var(--radius-full);
+      background: var(--accent);
+      border: 3px solid var(--bg-surface-solid);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      margin-top: -8px;
+      transition: transform var(--transition-fast);
+    }
+
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.16);
+    }
+
+    input[type="range"]::-moz-range-track {
+      width: 100%;
+      height: 6px;
+      border-radius: var(--radius-full);
+      background: var(--slider-track);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: var(--radius-full);
+      background: var(--accent);
+      border: 3px solid var(--bg-surface-solid);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Presets rápidos dentro do painel */
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .preset-btn {
+      min-height: 40px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-align: center;
+      transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .preset-btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent);
+    }
+
+    .preset-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Overlay sutil no celular quando o bottom sheet está aberto */
+    .sheet-scrim {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.25);
+      z-index: 25;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--transition-smooth);
+    }
+
+    .sheet-scrim.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* ==========================================================================
+       MODAL DE EXPLICAÇÃO ("COMO FUNCIONA")
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--backdrop);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 220ms ease, visibility 220ms ease;
+    }
+
+    .modal-backdrop.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 600px;
+      max-height: min(86dvh, 720px);
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-surface-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      transform: translateY(16px) scale(0.97);
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+    }
+
+    .modal-backdrop.is-open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+
+    .modal-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .modal-title svg {
+      color: var(--accent);
+      width: 22px;
+      height: 22px;
+    }
+
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      line-height: 1.6;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .info-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .info-section h3 {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .info-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: var(--radius-full);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.76rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .info-list {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .info-list strong {
+      color: var(--text-primary);
+    }
+
+    .formula-box {
+      margin-top: 6px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface-solid);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-primary);
+      overflow-x: auto;
+    }
+
+    /* ==========================================================================
+       RESPONSIVIDADE PARA TABLETS E DESKTOP (>= 900px)
+       ========================================================================== */
+    @media (min-width: 600px) {
+      .btn-label-desktop {
+        display: inline;
+      }
+      .dock-btn span {
+        display: inline;
+      }
+    }
+
+    @media (min-width: 900px) {
+      .sheet-scrim {
+        display: none;
+      }
+
+      .sheet-handle-bar {
+        display: none;
+      }
+
+      .controls-panel {
+        position: relative;
+        inset: auto;
+        width: var(--panel-width);
+        flex: 0 0 var(--panel-width);
+        max-height: none;
+        height: 100%;
+        border-top: none;
+        border-left: 1px solid var(--border-subtle);
+        border-radius: 0;
+        transform: none;
+        box-shadow: none;
+        transition: margin-right var(--transition-smooth), opacity var(--transition-smooth);
+      }
+
+      .controls-panel:not(.is-open) {
+        margin-right: calc(var(--panel-width) * -1);
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .panel-header {
+        padding: 16px 20px;
+      }
+
+      .panel-body {
+        padding: 18px 20px 28px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Área principal do Canvas e HUD flutuante -->
+    <main class="stage-area">
+      <canvas id="simCanvas" aria-label="Simulação interativa de pêndulo duplo em 2D"></canvas>
+
+      <!-- Barra superior: título, telemetria de energia, tema e botão de ajuda -->
+      <header class="top-bar">
+        <div class="brand-card">
+          <div class="brand-title">
+            <span id="statusDot" class="status-dot" aria-hidden="true"></span>
+            <span>Pêndulo Duplo 2D</span>
+          </div>
+          <div class="telemetry-line" aria-live="off">
+            <span id="energyReadout">E: 0.00 J</span>
+            <span id="anglesReadout">θ₁: 120° · θ₂: 105°</span>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <button id="themeBtn" class="icon-btn" type="button" aria-label="Alternar tema claro ou escuro" title="Alternar tema">
+            <!-- Ícone atualizado dinamicamente -->
+            <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </button>
+
+          <button id="helpBtn" class="icon-btn accent-outline" type="button" aria-label="Como funciona" title="Como funciona">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span class="btn-label-desktop">Como funciona</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dica flutuante inicial -->
+      <div id="dragHint" class="drag-hint">Arraste qualquer massa para reposicionar</div>
+
+      <!-- Dock inferior de ações rápidas -->
+      <nav class="action-dock" aria-label="Controles da simulação">
+        <button id="playPauseBtn" class="dock-btn primary" type="button" aria-label="Pausar simulação" title="Play / Pause (Espaço)">
+          <svg id="playPauseIcon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+            <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+          </svg>
+          <span id="playPauseLabel">Pausar</span>
+        </button>
+
+        <button id="resetBtn" class="dock-btn" type="button" aria-label="Reiniciar posição inicial" title="Reiniciar (R)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span>Reiniciar</span>
+        </button>
+
+        <button id="randomBtn" class="dock-btn" type="button" aria-label="Condições aleatórias" title="Aleatório">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="16 3 21 3 21 8"></polyline>
+            <line x1="4" y1="20" x2="21" y2="3"></line>
+            <polyline points="21 16 21 21 16 21"></polyline>
+            <line x1="15" y1="15" x2="21" y2="21"></line>
+            <line x1="4" y1="4" x2="9" y2="9"></line>
+          </svg>
+          <span>Aleatório</span>
+        </button>
+
+        <button id="clearTrailBtn" class="dock-btn" type="button" aria-label="Limpar rastro" title="Limpar rastro (C)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.4 2.8c.8-.8 2-.8 2.8 0L21 7.6c.8.8.8 2 0 2.8L11.4 20"></path>
+            <line x1="8.5" y1="7.5" x2="16.5" y2="15.5"></line>
+          </svg>
+          <span>Limpar</span>
+        </button>
+
+        <div class="dock-divider" aria-hidden="true"></div>
+
+        <button id="togglePanelBtn" class="dock-btn" type="button" aria-expanded="false" aria-controls="controlsPanel" aria-label="Abrir ou fechar parâmetros" title="Parâmetros">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="21" x2="4" y2="14"></line>
+            <line x1="4" y1="10" x2="4" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12" y2="3"></line>
+            <line x1="20" y1="21" x2="20" y2="16"></line>
+            <line x1="20" y1="12" x2="20" y2="3"></line>
+            <line x1="1" y1="14" x2="7" y2="14"></line>
+            <line x1="9" y1="8" x2="15" y2="8"></line>
+            <line x1="17" y1="16" x2="23" y2="16"></line>
+          </svg>
+          <span>Ajustes</span>
+        </button>
+      </nav>
+    </main>
+
+    <!-- Fundo escurecido apenas no mobile quando o bottom sheet abre -->
+    <div id="sheetScrim" class="sheet-scrim" aria-hidden="true"></div>
+
+    <!-- Painel recolhível de parâmetros (Bottom Sheet no mobile / Sidebar no PC) -->
+    <aside id="controlsPanel" class="controls-panel" aria-label="Parâmetros físicos e visuais">
+      <div id="sheetHandleBar" class="sheet-handle-bar" title="Fechar painel">
+        <div class="sheet-handle"></div>
+      </div>
+
+      <div class="panel-header">
+        <h2 class="panel-title">Parâmetros</h2>
+        <button id="closePanelBtn" class="panel-close-btn" type="button" aria-label="Recolher painel">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="panel-body">
+        <!-- Seção: Massas e Comprimentos -->
+        <section class="control-group">
+          <div class="group-label">Geometria e Massas</div>
+
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label class="slider-name" for="m1Slider">Massa 1 (m₁)</label>
+              <span id="m1Val" class="slider-value">1.5 kg</span>
+            </div>
+            <input id="m1Slider" type="range" min="0.2" max="5.0" step="0.1" value="1.5" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label class="slider-name" for="m2Slider">Massa 2 (m₂)</label>
+              <span id="m2Val" class="slider-value">1.2 kg</span>
+            </div>
+            <input id="m2Slider" type="range" min="0.2" max="5.0" step="0.1" value="1.2" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label class="slider-name" for="l1Slider">Comprimento 1 (L₁)</label>
+              <span id="l1Val" class="slider-value">1.10 m</span>
+            </div>
+            <input id="l1Slider" type="range" min="0.4" max="2.2" step="0.05" value="1.1" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label class="slider-name" for="l2Slider">Comprimento 2 (L₂)</label>
+              <span id="l2Val" class="slider-value">1.00 m</span>
+            </div>
+            <input id="l2Slider" type="range" min="0.4" max="2.2" step="0.05" value="1.0" />
+          </div>
+        </section>
+
+        <!-- Seção: Ambiente Físico -->
+        <section class="control-group">
+          <div class="group-label">Ambiente Físico</div>
+
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label class="slider-name" for="gSlider">Gravidade (g)</label>
+              <span id="gVal" class="slider-value">9.81 m/s²</span>
+            </div>
+            <input id="gSlider" type="range" min="0" max="25" step="0.1" value="9.81" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label class="slider-name" for="dampSlider">Amortecimento</label>
+              <span id="dampVal" class="slider-value">0.000</span>
+            </div>
+            <input id="dampSlider" type="range" min="0" max="0.4" step="0.005" value="0" />
+          </div>
+        </section>
+
+        <!-- Seção: Ângulos Iniciais -->
+        <section class="control-group">
+          <div class="group-label">Ângulos Iniciais</div>
+
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label class="slider-name" for="t1Slider">Ângulo inicial 1 (θ₁)</label>
+              <span id="t1Val" class="slider-value">120°</span>
+            </div>
+            <input id="t1Slider" type="range" min="-180" max="180" step="1" value="120" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label class="slider-name" for="t2Slider">Ângulo inicial 2 (θ₂)</label>
+              <span id="t2Val" class="slider-value">105°</span>
+            </div>
+            <input id="t2Slider" type="range" min="-180" max="180" step="1" value="105" />
+          </div>
+        </section>
+
+        <!-- Seção: Simulação e Rastro -->
+        <section class="control-group">
+          <div class="group-label">Simulação e Visual</div>
+
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label class="slider-name" for="speedSlider">Velocidade</label>
+              <span id="speedVal" class="slider-value">1.00×</span>
+            </div>
+            <input id="speedSlider" type="range" min="0.1" max="2.5" step="0.05" value="1.0" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label class="slider-name" for="trailSlider">Comprimento do rastro</label>
+              <span id="trailVal" class="slider-value">420 pts</span>
+            </div>
+            <input id="trailSlider" type="range" min="0" max="1200" step="20" value="420" />
+          </div>
+        </section>
+
+        <!-- Seção: Exemplos Prontos -->
+        <section class="control-group">
+          <div class="group-label">Cenários Rápidos</div>
+          <div class="presets-grid">
+            <button class="preset-btn" type="button" data-preset="chaotic">Alta Energia</button>
+            <button class="preset-btn" type="button" data-preset="gentle">Harmônico</button>
+            <button class="preset-btn" type="button" data-preset="moon">Gravidade Lunar</button>
+            <button class="preset-btn" type="button" data-preset="zeroG">Sem Gravidade</button>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Modal de Explicação ("Como funciona") -->
+  <div id="helpModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="helpModalTitle" class="modal-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <span>Como funciona o Pêndulo Duplo</span>
+        </h2>
+        <button id="closeHelpBtn" class="panel-close-btn" type="button" aria-label="Fechar explicação">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <article class="info-section">
+          <h3><span class="info-badge">1</span> O que é um pêndulo duplo?</h3>
+          <p>
+            Um pêndulo duplo é um sistema mecânico simples formado por dois pêndulos conectados em série: a primeira haste fica presa a um pivô fixo e a segunda haste fica presa na ponta da primeira massa. Apesar de ter apenas duas peças móveis, seu movimento pode ser surpreendentemente rico e imprevisível.
+          </p>
+        </article>
+
+        <article class="info-section">
+          <h3><span class="info-badge">2</span> Por que ele é caótico? (Efeito Borboleta)</h3>
+          <p>
+            Embora o pêndulo duplo obedeça a leis físicas 100% determinísticas, em energias moderadas ou altas ele exibe <strong>caos determinístico</strong>. Isso significa que uma diferença minúscula nos ângulos iniciais — mesmo menor que um grau — faz as trajetórias divergirem exponencialmente em poucos segundos. Esse fenômeno é popularmente conhecido como <strong>efeito borboleta</strong>.
+          </p>
+        </article>
+
+        <article class="info-section">
+          <h3><span class="info-badge">3</span> Como usar os controles</h3>
+          <ul class="info-list">
+            <li><strong>Arrastar na tela:</strong> toque ou clique diretamente em qualquer massa para posicioná-la. A simulação pausa automaticamente enquanto você arrasta e continua assim que você solta.</li>
+            <li><strong>Barra inferior:</strong> controle <em>Play/Pause</em> (ou tecla <code>Espaço</code>), <em>Reiniciar</em> (<code>R</code>), gerar posições <em>Aleatórias</em>, <em>Limpar</em> o rastro (<code>C</code>) ou abrir os <em>Ajustes</em>.</li>
+            <li><strong>Painel de ajustes:</strong> altere massas (m₁, m₂), comprimentos (L₁, L₂), gravidade, amortecimento, ângulos iniciais, velocidade da simulação e comprimento do rastro.</li>
+          </ul>
+        </article>
+
+        <article class="info-section">
+          <h3><span class="info-badge">4</span> Equações Lagrangiana e método RK4</h3>
+          <p>
+            As acelerações angulares são obtidas pela <strong>Mecânica Lagrangiana</strong> (<code>L = T − V</code>, diferença entre energia cinética e potencial), gerando equações diferenciais não lineares acopladas para θ₁ e θ₂.
+          </p>
+          <p>
+            Para resolver essas equações numericamente com alta precisão, o simulador usa o integrador <strong>Runge-Kutta de 4ª ordem (RK4)</strong> com passo de tempo fixo (<code>Δt = 1/240 s</code>). Isso mantém a estabilidade numérica e conserva a energia total <code>E</code> quando o amortecimento está em zero.
+          </p>
+          <div class="formula-box">
+            E = T(ω₁, ω₂, Δθ) + V(θ₁, θ₂) &nbsp;|&nbsp; Passo RK4: y(t+Δt) = y(t) + (Δt/6)(k₁ + 2k₂ + 2k₃ + k₄)
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* ========================================================================
+         1. CONFIGURAÇÃO E ESTADO DA SIMULAÇÃO
+         ======================================================================== */
+      const DEG_TO_RAD = Math.PI / 180;
+      const RAD_TO_DEG = 180 / Math.PI;
+
+      // Passo fixo de integração (240 Hz) para alta estabilidade e conservação de energia
+      const FIXED_DT = 1 / 240;
+      const MAX_FRAME_DT = 0.05; // Evita saltos grandes ao trocar de aba
+
+      const params = {
+        m1: 1.5,          // kg
+        m2: 1.2,          // kg
+        l1: 1.1,          // m
+        l2: 1.0,          // m
+        g: 9.81,          // m/s²
+        damping: 0.0,     // amortecimento angular viscoso (1/s)
+        speed: 1.0,       // multiplicador temporal
+        trailMax: 420,    // quantidade máxima de pontos no rastro
+        initTheta1: 120 * DEG_TO_RAD,
+        initTheta2: 105 * DEG_TO_RAD
+      };
+
+      // Estado dinâmico: ângulos (rad) a partir da vertical para baixo e velocidades angulares (rad/s)
+      const state = {
+        theta1: params.initTheta1,
+        omega1: 0,
+        theta2: params.initTheta2,
+        omega2: 0
+      };
+
+      let isRunning = true;
+      let accumulator = 0;
+      let lastTimestamp = 0;
+
+      // Rastro armazenado em coordenadas do mundo (metros relativos ao pivô)
+      // Isso garante que o rastro se ajuste perfeitamente ao redimensionar a tela
+      let trail = [];
+      let trailSampleCounter = 0;
+
+      // Estado de interação por ponteiro (mouse/toque)
+      const interaction = {
+        activePointerId: null,
+        draggingBob: 0, // 0 = nenhum, 1 = massa 1, 2 = massa 2
+        hoverBob: 0,
+        hasInteracted: false
+      };
+
+      // Métricas de viewport e projeção do Canvas
+      const view = {
+        width: 0,
+        height: 0,
+        dpr: 1,
+        pivotX: 0,
+        pivotY: 0,
+        scale: 120 // pixels por metro
+      };
+
+      /* ========================================================================
+         2. REFERÊNCIAS DE ELEMENTOS DO DOM
+         ======================================================================== */
+      const canvas = document.getElementById("simCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const statusDot = document.getElementById("statusDot");
+      const energyReadout = document.getElementById("energyReadout");
+      const anglesReadout = document.getElementById("anglesReadout");
+      const dragHint = document.getElementById("dragHint");
+
+      const playPauseBtn = document.getElementById("playPauseBtn");
+      const playPauseIcon = document.getElementById("playPauseIcon");
+      const playPauseLabel = document.getElementById("playPauseLabel");
+      const resetBtn = document.getElementById("resetBtn");
+      const randomBtn = document.getElementById("randomBtn");
+      const clearTrailBtn = document.getElementById("clearTrailBtn");
+      const togglePanelBtn = document.getElementById("togglePanelBtn");
+      const closePanelBtn = document.getElementById("closePanelBtn");
+      const sheetHandleBar = document.getElementById("sheetHandleBar");
+      const controlsPanel = document.getElementById("controlsPanel");
+      const sheetScrim = document.getElementById("sheetScrim");
+
+      const themeBtn = document.getElementById("themeBtn");
+      const themeIcon = document.getElementById("themeIcon");
+      const helpBtn = document.getElementById("helpBtn");
+      const helpModal = document.getElementById("helpModal");
+      const closeHelpBtn = document.getElementById("closeHelpBtn");
+
+      // Sliders e labels de valor
+      const sliders = {
+        m1: { el: document.getElementById("m1Slider"), val: document.getElementById("m1Val") },
+        m2: { el: document.getElementById("m2Slider"), val: document.getElementById("m2Val") },
+        l1: { el: document.getElementById("l1Slider"), val: document.getElementById("l1Val") },
+        l2: { el: document.getElementById("l2Slider"), val: document.getElementById("l2Val") },
+        g: { el: document.getElementById("gSlider"), val: document.getElementById("gVal") },
+        damping: { el: document.getElementById("dampSlider"), val: document.getElementById("dampVal") },
+        t1: { el: document.getElementById("t1Slider"), val: document.getElementById("t1Val") },
+        t2: { el: document.getElementById("t2Slider"), val: document.getElementById("t2Val") },
+        speed: { el: document.getElementById("speedSlider"), val: document.getElementById("speedVal") },
+        trail: { el: document.getElementById("trailSlider"), val: document.getElementById("trailVal") }
+      };
+
+      /* ========================================================================
+         3. MOTOR DE FÍSICA (LAGRANGIANA + RK4)
+         ======================================================================== */
+
+      /**
+       * Calcula as derivadas [dθ1/dt, dω1/dt, dθ2/dt, dω2/dt] usando as equações
+       * de Euler-Lagrange para o pêndulo duplo, acrescidas de amortecimento viscoso.
+       */
+      function computeDerivatives(t1, w1, t2, w2) {
+        const { m1, m2, l1, l2, g, damping } = params;
+        const delta = t1 - t2;
+        const sinDelta = Math.sin(delta);
+        const cosDelta = Math.cos(delta);
+
+        // Denominador comum: 2m1 + m2 - m2 * cos(2*delta)
+        const denomBase = 2 * m1 + m2 - m2 * Math.cos(2 * delta);
+
+        // Aceleração angular da massa 1 (α1)
+        const num1 =
+          -g * (2 * m1 + m2) * Math.sin(t1) -
+          m2 * g * Math.sin(t1 - 2 * t2) -
+          2 * sinDelta * m2 * (w2 * w2 * l2 + w1 * w1 * l1 * cosDelta);
+        const a1 = num1 / (l1 * denomBase) - damping * w1;
+
+        // Aceleração angular da massa 2 (α2)
+        const num2 =
+          2 * sinDelta * (
+            w1 * w1 * l1 * (m1 + m2) +
+            g * (m1 + m2) * Math.cos(t1) +
+            w2 * w2 * l2 * m2 * cosDelta
+          );
+        const a2 = num2 / (l2 * denomBase) - damping * w2;
+
+        return [w1, a1, w2, a2];
+      }
+
+      /**
+       * Executa um passo fixo de integração Runge-Kutta de 4ª ordem (RK4).
+       */
+      function stepRK4(dt) {
+        const { theta1: t1, omega1: w1, theta2: t2, omega2: w2 } = state;
+
+        const k1 = computeDerivatives(t1, w1, t2, w2);
+
+        const k2 = computeDerivatives(
+          t1 + 0.5 * dt * k1[0],
+          w1 + 0.5 * dt * k1[1],
+          t2 + 0.5 * dt * k1[2],
+          w2 + 0.5 * dt * k1[3]
+        );
+
+        const k3 = computeDerivatives(
+          t1 + 0.5 * dt * k2[0],
+          w1 + 0.5 * dt * k2[1],
+          t2 + 0.5 * dt * k2[2],
+          w2 + 0.5 * dt * k2[3]
+        );
+
+        const k4 = computeDerivatives(
+          t1 + dt * k3[0],
+          w1 + dt * k3[1],
+          t2 + dt * k3[2],
+          w2 + dt * k3[3]
+        );
+
+        state.theta1 = wrapAngleRad(t1 + (dt / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]));
+        state.omega1 = w1 + (dt / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+        state.theta2 = wrapAngleRad(t2 + (dt / 6) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]));
+        state.omega2 = w2 + (dt / 6) * (k1[3] + 2 * k2[3] + 2 * k3[3] + k4[3]);
+      }
+
+      /**
+       * Normaliza um ângulo em radianos para o intervalo [-π, π].
+       */
+      function wrapAngleRad(angle) {
+        let a = (angle + Math.PI) % (2 * Math.PI);
+        if (a < 0) a += 2 * Math.PI;
+        return a - Math.PI;
+      }
+
+      /**
+       * Calcula posições cartesianas no espaço do mundo (metros a partir do pivô).
+       */
+      function getWorldPositions() {
+        const x1 = params.l1 * Math.sin(state.theta1);
+        const y1 = params.l1 * Math.cos(state.theta1);
+        const x2 = x1 + params.l2 * Math.sin(state.theta2);
+        const y2 = y1 + params.l2 * Math.cos(state.theta2);
+        return { x1, y1, x2, y2 };
+      }
+
+      /**
+       * Calcula a energia mecânica total (Cinética + Potencial, com mínimo V = 0).
+       */
+      function computeTotalEnergy() {
+        const { m1, m2, l1, l2, g } = params;
+        const { theta1: t1, omega1: w1, theta2: t2, omega2: w2 } = state;
+
+        const v1Sq = l1 * l1 * w1 * w1;
+        const v2Sq = l1 * l1 * w1 * w1 + l2 * l2 * w2 * w2 + 2 * l1 * l2 * w1 * w2 * Math.cos(t1 - t2);
+        const kinetic = 0.5 * m1 * v1Sq + 0.5 * m2 * v2Sq;
+
+        const potential =
+          (m1 + m2) * g * l1 * (1 - Math.cos(t1)) +
+          m2 * g * l2 * (1 - Math.cos(t2));
+
+        return kinetic + potential;
+      }
+
+      /**
+       * Adiciona um ponto ao rastro da segunda massa respeitando o limite configurado.
+       */
+      function pushTrailPoint() {
+        if (params.trailMax <= 0) {
+          if (trail.length > 0) trail.length = 0;
+          return;
+        }
+        const pos = getWorldPositions();
+        // Evita pontos duplicados se o pêndulo estiver praticamente parado
+        if (trail.length > 0) {
+          const last = trail[trail.length - 1];
+          const dx = pos.x2 - last.x;
+          const dy = pos.y2 - last.y;
+          if (dx * dx + dy * dy < 0.00004) return;
+        }
+        trail.push({ x: pos.x2, y: pos.y2 });
+        if (trail.length > params.trailMax) {
+          trail.splice(0, trail.length - params.trailMax);
+        }
+      }
+
+      /* ========================================================================
+         4. RENDERIZAÇÃO NO CANVAS (SUPORTE A ALTA DENSIDADE / DPR)
+         ======================================================================== */
+
+      function getCanvasPalette() {
+        const isDark = document.documentElement.getAttribute("data-theme") !== "light";
+        if (isDark) {
+          return {
+            bgInner: "#11192b",
+            bgOuter: "#070b13",
+            ring: "rgba(148, 163, 184, 0.08)",
+            crosshair: "rgba(148, 163, 184, 0.06)",
+            rod1: "#94a3b8",
+            rod2: "#cbd5e1",
+            pivotOuter: "#334155",
+            pivotInner: "#e2e8f0",
+            bob1Fill: "#f8fafc",
+            bob1Stroke: "#38bdf8",
+            bob2Fill: "#38bdf8",
+            bob2Stroke: "#e0f2fe",
+            bob2Glow: "rgba(56, 189, 248, 0.45)",
+            dragRing: "rgba(56, 189, 248, 0.55)",
+            labelBg: "rgba(15, 23, 42, 0.9)",
+            labelText: "#f8fafc",
+            trailStartRGB: [129, 140, 248], // índigo suave na cauda
+            trailEndRGB: [34, 211, 238]     // ciano vibrante na ponta
+          };
+        }
+        return {
+          bgInner: "#ffffff",
+          bgOuter: "#e9eff6",
+          ring: "rgba(15, 23, 42, 0.07)",
+          crosshair: "rgba(15, 23, 42, 0.05)",
+          rod1: "#64748b",
+          rod2: "#334155",
+          pivotOuter: "#cbd5e1",
+          pivotInner: "#0f172a",
+          bob1Fill: "#1e293b",
+          bob1Stroke: "#0284c7",
+          bob2Fill: "#0284c7",
+          bob2Stroke: "#ffffff",
+          bob2Glow: "rgba(2, 132, 199, 0.28)",
+          dragRing: "rgba(2, 132, 199, 0.45)",
+          labelBg: "rgba(255, 255, 255, 0.92)",
+          labelText: "#0f172a",
+          trailStartRGB: [99, 102, 241],  // índigo profundo
+          trailEndRGB: [2, 132, 199]      // azul oceano
+        };
+      }
+
+      /**
+       * Calcula o raio visual (em pixels) proporcional à raiz cúbica da massa,
+       * garantindo sempre um bom tamanho visual e de toque.
+       */
+      function getBobRadius(mass) {
+        return Math.max(10, Math.min(22, 9 + Math.cbrt(mass) * 6.5));
+      }
+
+      /**
+       * Recalcula dimensões do canvas, devicePixelRatio, pivô e escala.
+       */
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        view.width = rect.width;
+        view.height = rect.height;
+        view.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+        canvas.width = Math.round(view.width * view.dpr);
+        canvas.height = Math.round(view.height * view.dpr);
+        ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+
+        updateProjection();
+      }
+
+      /**
+       * Ajusta pivô e escala para que o alcance total (L1 + L2) caiba bem
+       * sem colidir com a barra superior ou o dock inferior.
+       */
+      function updateProjection() {
+        const topSafe = 74;
+        const bottomSafe = 86;
+        const usableW = Math.max(160, view.width - 36);
+        const usableH = Math.max(160, view.height - topSafe - bottomSafe);
+
+        view.pivotX = view.width * 0.5;
+        view.pivotY = topSafe + usableH * 0.48;
+
+        // Usa referência mínima de 2.4m para que variar L1/L2 mude o tamanho visível,
+        // mas reduz o zoom automaticamente se L1 + L2 for grande demais.
+        const totalLength = params.l1 + params.l2;
+        const refRadius = Math.max(2.35, totalLength * 1.04);
+        const maxPixelRadius = Math.min(usableW, usableH) * 0.47;
+
+        view.scale = maxPixelRadius / refRadius;
+      }
+
+      function worldToScreen(wx, wy) {
+        return {
+          x: view.pivotX + wx * view.scale,
+          y: view.pivotY + wy * view.scale
+        };
+      }
+
+      /**
+       * Desenha o rastro da segunda massa em gradiente suave que desaparece na cauda.
+       * Agrupado em faixas (buckets) para manter altíssima performance a 60 fps.
+       */
+      function drawTrail(palette) {
+        const len = trail.length;
+        if (len < 2) return;
+
+        const buckets = Math.min(36, len - 1);
+        const [r0, g0, b0] = palette.trailStartRGB;
+        const [r1, g1, b1] = palette.trailEndRGB;
+
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        for (let b = 0; b < buckets; b++) {
+          const startIdx = Math.floor((b / buckets) * (len - 1));
+          const endIdx = Math.floor(((b + 1) / buckets) * (len - 1));
+          if (endIdx <= startIdx) continue;
+
+          const t = (b + 1) / buckets; // 0 (cauda) -> 1 (cabeça)
+          const alpha = Math.pow(t, 1.85) * 0.92;
+          const r = Math.round(r0 + (r1 - r0) * t);
+          const g = Math.round(g0 + (g1 - g0) * t);
+          const bl = Math.round(b0 + (b1 - b0) * t);
+
+          ctx.beginPath();
+          const p0 = worldToScreen(trail[startIdx].x, trail[startIdx].y);
+          ctx.moveTo(p0.x, p0.y);
+
+          for (let i = startIdx + 1; i <= endIdx; i++) {
+            const pt = worldToScreen(trail[i].x, trail[i].y);
+            ctx.lineTo(pt.x, pt.y);
+          }
+
+          ctx.strokeStyle = `rgba(${r}, ${g}, ${bl}, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = 1.2 + t * 2.6;
+          ctx.stroke();
+        }
+      }
+
+      /**
+       * Renderiza um quadro completo da cena.
+       */
+      function render() {
+        const pal = getCanvasPalette();
+        const { width, height, pivotX, pivotY, scale } = view;
+
+        // 1. Fundo com vinheta radial suave
+        const bgGrad = ctx.createRadialGradient(
+          pivotX,
+          pivotY,
+          10,
+          pivotX,
+          pivotY,
+          Math.max(width, height) * 0.78
+        );
+        bgGrad.addColorStop(0, pal.bgInner);
+        bgGrad.addColorStop(1, pal.bgOuter);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        // 2. Guias polares sutis (alcance L1 e L1 + L2)
+        ctx.save();
+        ctx.strokeStyle = pal.ring;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 6]);
+
+        ctx.beginPath();
+        ctx.arc(pivotX, pivotY, params.l1 * scale, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(pivotX, pivotY, (params.l1 + params.l2) * scale, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Eixo vertical de referência
+        ctx.strokeStyle = pal.crosshair;
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(pivotX, pivotY - (params.l1 + params.l2) * scale);
+        ctx.lineTo(pivotX, pivotY + (params.l1 + params.l2) * scale);
+        ctx.stroke();
+        ctx.restore();
+
+        // 3. Rastro em gradiente da segunda massa
+        drawTrail(pal);
+
+        // 4. Coordenadas atuais na tela
+        const world = getWorldPositions();
+        const p1 = worldToScreen(world.x1, world.y1);
+        const p2 = worldToScreen(world.x2, world.y2);
+        const r1 = getBobRadius(params.m1);
+        const r2 = getBobRadius(params.m2);
+
+        // 5. Hastes (Rods)
+        ctx.lineCap = "round";
+
+        ctx.beginPath();
+        ctx.moveTo(pivotX, pivotY);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.strokeStyle = pal.rod1;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.strokeStyle = pal.rod2;
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+
+        // 6. Pivô fixo
+        ctx.beginPath();
+        ctx.arc(pivotX, pivotY, 8, 0, Math.PI * 2);
+        ctx.fillStyle = pal.pivotOuter;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(pivotX, pivotY, 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = pal.pivotInner;
+        ctx.fill();
+
+        // 7. Destaque visual quando o usuário passa o mouse ou arrasta uma massa
+        const activeBob = interaction.draggingBob || interaction.hoverBob;
+        if (activeBob === 1 || activeBob === 2) {
+          const target = activeBob === 1 ? p1 : p2;
+          const radius = (activeBob === 1 ? r1 : r2) + (interaction.draggingBob ? 11 : 7);
+          ctx.beginPath();
+          ctx.arc(target.x, target.y, radius, 0, Math.PI * 2);
+          ctx.strokeStyle = pal.dragRing;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+
+        // 8. Massa 1 (m1)
+        ctx.beginPath();
+        ctx.arc(p1.x, p1.y, r1, 0, Math.PI * 2);
+        ctx.fillStyle = pal.bob1Fill;
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = pal.bob1Stroke;
+        ctx.stroke();
+
+        // 9. Massa 2 (m2) com brilho suave
+        ctx.save();
+        ctx.shadowColor = pal.bob2Glow;
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.arc(p2.x, p2.y, r2, 0, Math.PI * 2);
+        ctx.fillStyle = pal.bob2Fill;
+        ctx.fill();
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.arc(p2.x, p2.y, r2, 0, Math.PI * 2);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = pal.bob2Stroke;
+        ctx.stroke();
+
+        // 10. Etiqueta de ângulo durante o arraste
+        if (interaction.draggingBob !== 0) {
+          const isFirst = interaction.draggingBob === 1;
+          const target = isFirst ? p1 : p2;
+          const deg = Math.round((isFirst ? state.theta1 : state.theta2) * RAD_TO_DEG);
+          const text = isFirst ? `θ₁ = ${deg}°` : `θ₂ = ${deg}°`;
+
+          ctx.save();
+          ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+          const textW = ctx.measureText(text).width;
+          const padX = 8;
+          const boxW = textW + padX * 2;
+          const boxH = 24;
+          const bx = Math.min(Math.max(target.x - boxW / 2, 10), width - boxW - 10);
+          const by = Math.max(target.y - (isFirst ? r1 : r2) - 38, 66);
+
+          ctx.fillStyle = pal.labelBg;
+          roundRectPath(ctx, bx, by, boxW, boxH, 8);
+          ctx.fill();
+          ctx.strokeStyle = pal.dragRing;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          ctx.fillStyle = pal.labelText;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(text, bx + boxW / 2, by + boxH / 2 + 0.5);
+          ctx.restore();
+        }
+      }
+
+      /**
+       * Helper compatível com todos os navegadores para retângulo arredondado.
+       */
+      function roundRectPath(c, x, y, w, h, r) {
+        c.beginPath();
+        c.moveTo(x + r, y);
+        c.lineTo(x + w - r, y);
+        c.quadraticCurveTo(x + w, y, x + w, y + r);
+        c.lineTo(x + w, y + h - r);
+        c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        c.lineTo(x + r, y + h);
+        c.quadraticCurveTo(x, y + h, x, y + h - r);
+        c.lineTo(x, y + r);
+        c.quadraticCurveTo(x, y, x + r, y);
+        c.closePath();
+      }
+
+      /* ========================================================================
+         5. LOOP PRINCIPAL A 60 FPS (REQUESTANIMATIONFRAME)
+         ======================================================================== */
+      let hudCounter = 0;
+
+      function animate(timestamp) {
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        let frameDt = (timestamp - lastTimestamp) / 1000;
+        lastTimestamp = timestamp;
+
+        if (frameDt > MAX_FRAME_DT) frameDt = MAX_FRAME_DT;
+        if (frameDt < 0) frameDt = 0;
+
+        if (isRunning && interaction.draggingBob === 0) {
+          accumulator += frameDt * params.speed;
+
+          // Limite de segurança de subpassos por quadro
+          let substeps = 0;
+          while (accumulator >= FIXED_DT && substeps < 24) {
+            stepRK4(FIXED_DT);
+            accumulator -= FIXED_DT;
+            substeps++;
+
+            // Amostra o rastro a cada 2 passos físicos (120 Hz) para curvas perfeitamente lisas
+            trailSampleCounter++;
+            if (trailSampleCounter >= 2) {
+              trailSampleCounter = 0;
+              pushTrailPoint();
+            }
+          }
+        } else {
+          accumulator = 0;
+        }
+
+        render();
+
+        // Atualiza telemetria de energia e ângulos ~15x/seg para economia de DOM
+        hudCounter++;
+        if (hudCounter >= 4) {
+          hudCounter = 0;
+          updateTelemetryHUD();
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      function updateTelemetryHUD() {
+        const energy = computeTotalEnergy();
+        const d1 = Math.round(state.theta1 * RAD_TO_DEG);
+        const d2 = Math.round(state.theta2 * RAD_TO_DEG);
+        energyReadout.textContent = `E: ${energy.toFixed(2)} J`;
+        anglesReadout.textContent = `θ₁: ${d1}° · θ₂: ${d2}°`;
+      }
+
+      /* ========================================================================
+         6. INTERAÇÃO POR ARRASTE (MOUSE E TOQUE VIA POINTER EVENTS)
+         ======================================================================== */
+      function getPointerPos(evt) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: evt.clientX - rect.left,
+          y: evt.clientY - rect.top
+        };
+      }
+
+      /**
+       * Detecta se o ponto (px, py) atinge a massa 1 ou massa 2,
+       * utilizando raio generoso para toque confortável em telas móveis.
+       */
+      function hitTestBobs(px, py) {
+        const world = getWorldPositions();
+        const p1 = worldToScreen(world.x1, world.y1);
+        const p2 = worldToScreen(world.x2, world.y2);
+
+        const hitRadius1 = Math.max(30, getBobRadius(params.m1) + 16);
+        const hitRadius2 = Math.max(32, getBobRadius(params.m2) + 18);
+
+        const d1 = Math.hypot(px - p1.x, py - p1.y);
+        const d2 = Math.hypot(px - p2.x, py - p2.y);
+
+        // Prioriza a massa mais próxima caso ambas estejam dentro do raio de toque
+        const hit1 = d1 <= hitRadius1;
+        const hit2 = d2 <= hitRadius2;
+        if (hit1 && hit2) return d2 <= d1 ? 2 : 1;
+        if (hit2) return 2;
+        if (hit1) return 1;
+        return 0;
+      }
+
+      function dismissHint() {
+        if (!interaction.hasInteracted) {
+          interaction.hasInteracted = true;
+          dragHint.classList.add("hidden");
+        }
+      }
+
+      function syncAngleSlidersToState() {
+        const deg1 = Math.round(state.theta1 * RAD_TO_DEG);
+        const deg2 = Math.round(state.theta2 * RAD_TO_DEG);
+        params.initTheta1 = deg1 * DEG_TO_RAD;
+        params.initTheta2 = deg2 * DEG_TO_RAD;
+        sliders.t1.el.value = String(deg1);
+        sliders.t1.val.textContent = `${deg1}°`;
+        sliders.t2.el.value = String(deg2);
+        sliders.t2.val.textContent = `${deg2}°`;
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 && e.pointerType === "mouse") return;
+        const pos = getPointerPos(e);
+        const hit = hitTestBobs(pos.x, pos.y);
+        if (hit === 0) return;
+
+        dismissHint();
+        interaction.activePointerId = e.pointerId;
+        interaction.draggingBob = hit;
+        canvas.classList.add("is-dragging");
+        canvas.classList.remove("is-hovering");
+
+        // Pausa a simulação durante o arraste, zera velocidades e limpa o rastro
+        setRunningState(false);
+        state.omega1 = 0;
+        state.omega2 = 0;
+        trail.length = 0;
+
+        try {
+          canvas.setPointerCapture(e.pointerId);
+        } catch (_) {
+          // Ignora silenciosamente se captura não for suportada
+        }
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        const pos = getPointerPos(e);
+
+        if (interaction.draggingBob !== 0 && e.pointerId === interaction.activePointerId) {
+          if (interaction.draggingBob === 1) {
+            const dx = pos.x - view.pivotX;
+            const dy = pos.y - view.pivotY;
+            state.theta1 = Math.atan2(dx, dy);
+          } else if (interaction.draggingBob === 2) {
+            const world = getWorldPositions();
+            const p1 = worldToScreen(world.x1, world.y1);
+            const dx = pos.x - p1.x;
+            const dy = pos.y - p1.y;
+            state.theta2 = Math.atan2(dx, dy);
+          }
+
+          state.omega1 = 0;
+          state.omega2 = 0;
+          syncAngleSlidersToState();
+          updateTelemetryHUD();
+          return;
+        }
+
+        // Feedback visual de hover apenas para ponteiro tipo mouse
+        if (e.pointerType === "mouse") {
+          const hit = hitTestBobs(pos.x, pos.y);
+          interaction.hoverBob = hit;
+          canvas.classList.toggle("is-hovering", hit !== 0);
+        }
+      });
+
+      function endDrag(e) {
+        if (interaction.draggingBob === 0) return;
+        if (e && interaction.activePointerId !== null && e.pointerId !== interaction.activePointerId) {
+          return;
+        }
+
+        if (e && interaction.activePointerId !== null) {
+          try {
+            canvas.releasePointerCapture(interaction.activePointerId);
+          } catch (_) {}
+        }
+
+        interaction.draggingBob = 0;
+        interaction.activePointerId = null;
+        canvas.classList.remove("is-dragging");
+
+        // Ao soltar a massa, a simulação continua automaticamente a partir da nova posição
+        trail.length = 0;
+        pushTrailPoint();
+        setRunningState(true);
+      }
+
+      canvas.addEventListener("pointerup", endDrag);
+      canvas.addEventListener("pointercancel", endDrag);
+      canvas.addEventListener("pointerleave", () => {
+        if (interaction.draggingBob === 0) {
+          interaction.hoverBob = 0;
+          canvas.classList.remove("is-hovering");
+        }
+      });
+
+      /* ========================================================================
+         7. CONTROLES DE INTERFACE, PAINEL, TEMA E MODAL
+         ======================================================================== */
+
+      function setRunningState(running) {
+        isRunning = running;
+        statusDot.classList.toggle("paused", !running);
+        playPauseLabel.textContent = running ? "Pausar" : "Iniciar";
+        playPauseBtn.setAttribute("aria-label", running ? "Pausar simulação" : "Iniciar simulação");
+
+        if (running) {
+          playPauseIcon.innerHTML =
+            '<rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect>';
+        } else {
+          playPauseIcon.innerHTML = '<polygon points="6 4 20 12 6 20 6 4"></polygon>';
+        }
+      }
+
+      function resetSimulation() {
+        state.theta1 = params.initTheta1;
+        state.theta2 = params.initTheta2;
+        state.omega1 = 0;
+        state.omega2 = 0;
+        trail.length = 0;
+        accumulator = 0;
+        pushTrailPoint();
+        updateTelemetryHUD();
+      }
+
+      function randomizeSimulation() {
+        dismissHint();
+        // Gera ângulos energéticos e interessantes para exibir comportamento caótico
+        const deg1 = Math.round((Math.random() * 260 - 130) + (Math.random() > 0.5 ? 50 : -50));
+        const deg2 = Math.round(Math.random() * 360 - 180);
+
+        const clamped1 = Math.round(wrapAngleRad(deg1 * DEG_TO_RAD) * RAD_TO_DEG);
+        const clamped2 = Math.round(wrapAngleRad(deg2 * DEG_TO_RAD) * RAD_TO_DEG);
+
+        params.initTheta1 = clamped1 * DEG_TO_RAD;
+        params.initTheta2 = clamped2 * DEG_TO_RAD;
+
+        sliders.t1.el.value = String(clamped1);
+        sliders.t1.val.textContent = `${clamped1}°`;
+        sliders.t2.el.value = String(clamped2);
+        sliders.t2.val.textContent = `${clamped2}°`;
+
+        resetSimulation();
+        setRunningState(true);
+      }
+
+      function clearTrail() {
+        trail.length = 0;
+      }
+
+      // Controle do painel lateral (PC) / bottom sheet (celular)
+      let isPanelOpen = window.innerWidth >= 900;
+
+      function setPanelOpen(open) {
+        isPanelOpen = open;
+        controlsPanel.classList.toggle("is-open", open);
+        togglePanelBtn.classList.toggle("active-toggle", open);
+        togglePanelBtn.setAttribute("aria-expanded", String(open));
+        sheetScrim.classList.toggle("is-visible", open && window.innerWidth < 900);
+
+        // No desktop, redimensiona o canvas após a animação da largura do painel
+        if (window.innerWidth >= 900) {
+          setTimeout(resizeCanvas, 300);
+        }
+      }
+
+      // Tema Claro / Escuro
+      function applyTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        try {
+          localStorage.setItem("dp_theme", theme);
+        } catch (_) {}
+
+        if (theme === "dark") {
+          // Mostra ícone de Sol para indicar troca ao tema claro
+          themeIcon.innerHTML =
+            '<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>';
+        } else {
+          // Mostra ícone de Lua para indicar troca ao tema escuro
+          themeIcon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+        }
+      }
+
+      // Modal "Como funciona"
+      function openHelpModal() {
+        helpModal.classList.add("is-open");
+        closeHelpBtn.focus();
+      }
+
+      function closeHelpModal() {
+        helpModal.classList.remove("is-open");
+      }
+
+      /* ========================================================================
+         8. BINDING DE EVENTOS E SLIDERS
+         ======================================================================== */
+      playPauseBtn.addEventListener("click", () => {
+        dismissHint();
+        setRunningState(!isRunning);
+      });
+
+      resetBtn.addEventListener("click", () => {
+        dismissHint();
+        resetSimulation();
+      });
+
+      randomBtn.addEventListener("click", randomizeSimulation);
+      clearTrailBtn.addEventListener("click", clearTrail);
+
+      togglePanelBtn.addEventListener("click", () => setPanelOpen(!isPanelOpen));
+      closePanelBtn.addEventListener("click", () => setPanelOpen(false));
+      sheetHandleBar.addEventListener("click", () => setPanelOpen(false));
+      sheetScrim.addEventListener("click", () => setPanelOpen(false));
+
+      themeBtn.addEventListener("click", () => {
+        const current = document.documentElement.getAttribute("data-theme");
+        applyTheme(current === "dark" ? "light" : "dark");
+      });
+
+      helpBtn.addEventListener("click", openHelpModal);
+      closeHelpBtn.addEventListener("click", closeHelpModal);
+      helpModal.addEventListener("click", (e) => {
+        if (e.target === helpModal) closeHelpModal();
+      });
+
+      // Sliders físicos e visuais
+      sliders.m1.el.addEventListener("input", (e) => {
+        params.m1 = parseFloat(e.target.value);
+        sliders.m1.val.textContent = `${params.m1.toFixed(1)} kg`;
+      });
+
+      sliders.m2.el.addEventListener("input", (e) => {
+        params.m2 = parseFloat(e.target.value);
+        sliders.m2.val.textContent = `${params.m2.toFixed(1)} kg`;
+      });
+
+      sliders.l1.el.addEventListener("input", (e) => {
+        params.l1 = parseFloat(e.target.value);
+        sliders.l1.val.textContent = `${params.l1.toFixed(2)} m`;
+        updateProjection();
+      });
+
+      sliders.l2.el.addEventListener("input", (e) => {
+        params.l2 = parseFloat(e.target.value);
+        sliders.l2.val.textContent = `${params.l2.toFixed(2)} m`;
+        updateProjection();
+      });
+
+      sliders.g.el.addEventListener("input", (e) => {
+        params.g = parseFloat(e.target.value);
+        sliders.g.val.textContent = `${params.g.toFixed(2)} m/s²`;
+      });
+
+      sliders.damping.el.addEventListener("input", (e) => {
+        params.damping = parseFloat(e.target.value);
+        sliders.damping.val.textContent = params.damping.toFixed(3);
+      });
+
+      sliders.t1.el.addEventListener("input", (e) => {
+        const deg = parseInt(e.target.value, 10);
+        params.initTheta1 = deg * DEG_TO_RAD;
+        sliders.t1.val.textContent = `${deg}°`;
+        resetSimulation();
+      });
+
+      sliders.t2.el.addEventListener("input", (e) => {
+        const deg = parseInt(e.target.value, 10);
+        params.initTheta2 = deg * DEG_TO_RAD;
+        sliders.t2.val.textContent = `${deg}°`;
+        resetSimulation();
+      });
+
+      sliders.speed.el.addEventListener("input", (e) => {
+        params.speed = parseFloat(e.target.value);
+        sliders.speed.val.textContent = `${params.speed.toFixed(2)}×`;
+      });
+
+      sliders.trail.el.addEventListener("input", (e) => {
+        params.trailMax = parseInt(e.target.value, 10);
+        sliders.trail.val.textContent = `${params.trailMax} pts`;
+        if (trail.length > params.trailMax) {
+          trail.splice(0, trail.length - params.trailMax);
+        }
+      });
+
+      // Cenários rápidos (Presets)
+      function applyAllSlidersFromParams() {
+        sliders.m1.el.value = params.m1;
+        sliders.m1.val.textContent = `${params.m1.toFixed(1)} kg`;
+        sliders.m2.el.value = params.m2;
+        sliders.m2.val.textContent = `${params.m2.toFixed(1)} kg`;
+        sliders.l1.el.value = params.l1;
+        sliders.l1.val.textContent = `${params.l1.toFixed(2)} m`;
+        sliders.l2.el.value = params.l2;
+        sliders.l2.val.textContent = `${params.l2.toFixed(2)} m`;
+        sliders.g.el.value = params.g;
+        sliders.g.val.textContent = `${params.g.toFixed(2)} m/s²`;
+        sliders.damping.el.value = params.damping;
+        sliders.damping.val.textContent = params.damping.toFixed(3);
+
+        const d1 = Math.round(params.initTheta1 * RAD_TO_DEG);
+        const d2 = Math.round(params.initTheta2 * RAD_TO_DEG);
+        sliders.t1.el.value = d1;
+        sliders.t1.val.textContent = `${d1}°`;
+        sliders.t2.el.value = d2;
+        sliders.t2.val.textContent = `${d2}°`;
+      }
+
+      document.querySelectorAll("[data-preset]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const preset = btn.getAttribute("data-preset");
+          if (preset === "chaotic") {
+            params.m1 = 1.5; params.m2 = 1.5; params.l1 = 1.1; params.l2 = 1.1;
+            params.g = 9.81; params.damping = 0;
+            params.initTheta1 = 165 * DEG_TO_RAD;
+            params.initTheta2 = 175 * DEG_TO_RAD;
+          } else if (preset === "gentle") {
+            params.m1 = 2.0; params.m2 = 1.0; params.l1 = 1.2; params.l2 = 1.0;
+            params.g = 9.81; params.damping = 0;
+            params.initTheta1 = 28 * DEG_TO_RAD;
+            params.initTheta2 = -18 * DEG_TO_RAD;
+          } else if (preset === "moon") {
+            params.m1 = 1.5; params.m2 = 1.2; params.l1 = 1.1; params.l2 = 1.0;
+            params.g = 1.62; params.damping = 0;
+            params.initTheta1 = 135 * DEG_TO_RAD;
+            params.initTheta2 = 90 * DEG_TO_RAD;
+          } else if (preset === "zeroG") {
+            params.m1 = 1.5; params.m2 = 1.2; params.l1 = 1.1; params.l2 = 1.0;
+            params.g = 0.0; params.damping = 0;
+            params.initTheta1 = 90 * DEG_TO_RAD;
+            params.initTheta2 = 45 * DEG_TO_RAD;
+          }
+
+          applyAllSlidersFromParams();
+          updateProjection();
+          resetSimulation();
+
+          // No cenário sem gravidade, dá um impulso angular inicial para ilustrar conservação
+          if (preset === "zeroG") {
+            state.omega1 = 2.4;
+            state.omega2 = -3.8;
+          }
+
+          setRunningState(true);
+          if (window.innerWidth < 900) setPanelOpen(false);
+        });
+      });
+
+      // Atalhos de teclado (Esc fecha modal ou painel; Espaço, R e C controlam a simulação)
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          if (helpModal.classList.contains("is-open")) {
+            closeHelpModal();
+          } else if (isPanelOpen && window.innerWidth < 900) {
+            setPanelOpen(false);
+          }
+          return;
+        }
+
+        if (helpModal.classList.contains("is-open")) return;
+        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+
+        if (e.code === "Space") {
+          e.preventDefault();
+          dismissHint();
+          setRunningState(!isRunning);
+        } else if (e.key === "r" || e.key === "R") {
+          dismissHint();
+          resetSimulation();
+        } else if (e.key === "c" || e.key === "C") {
+          clearTrail();
+        }
+      });
+
+      // Redimensionamento automático e troca de orientação
+      let resizeRaf = null;
+      window.addEventListener("resize", () => {
+        if (resizeRaf) cancelAnimationFrame(resizeRaf);
+        resizeRaf = requestAnimationFrame(() => {
+          resizeCanvas();
+          sheetScrim.classList.toggle("is-visible", isPanelOpen && window.innerWidth < 900);
+        });
+      });
+
+      /* ========================================================================
+         9. INICIALIZAÇÃO
+         ======================================================================== */
+      window.addEventListener("load", () => {
+        // Restaura tema salvo (padrão: escuro)
+        let savedTheme = "dark";
+        try {
+          const stored = localStorage.getItem("dp_theme");
+          if (stored === "light" || stored === "dark") savedTheme = stored;
+        } catch (_) {}
+        applyTheme(savedTheme);
+
+        // Abre o painel lateral por padrão no PC e mantém recolhido no celular
+        setPanelOpen(window.innerWidth >= 900);
+        resizeCanvas();
+        resetSimulation();
+        setRunningState(true);
+
+        // Oculta a dica inicial após alguns segundos
+        setTimeout(dismissHint, 5500);
+
+        requestAnimationFrame(animate);
+      });
+    })();
+  </script>
+</body>
+</html>

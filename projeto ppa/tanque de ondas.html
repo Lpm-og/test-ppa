@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Laboratório de Ondulatória — Tanque de Ondas HD e Dupla Fenda</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      user-select: none;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: #334155;
+      outline: none;
+      cursor: pointer;
+    }
+
+    html:not(.dark) input[type="range"] {
+      background: #cbd5e1;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #06b6d4;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover,
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.15);
+      background: #0891b2;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #06b6d4;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+    }
+
+    canvas {
+      display: block;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 flex flex-col font-sans transition-colors duration-200">
+
+  <!-- CABEÇALHO SUPERIOR -->
+  <header id="topHeader" class="h-12 shrink-0 px-3 sm:px-4 border-b border-slate-800 bg-slate-900/95 flex items-center justify-between gap-2 z-20">
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-bold shadow-md shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12c2.5-4 5-4 7.5 0s5 4 7.5 0 3-4 3-4M3 17c2.5-4 5-4 7.5 0s5 4 7.5 0 3-4 3-4M3 7c2.5-4 5-4 7.5 0s5 4 7.5 0 3-4 3-4" />
+        </svg>
+      </div>
+      <div class="truncate flex items-center gap-2">
+        <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">Tanque de Ondas <span class="hidden sm:inline text-cyan-400 font-semibold">• Óptica & Interferência</span></h1>
+        <span id="gpuBadge" class="hidden md:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">WebGL HD</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <button id="btnFormulas" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+        <span>Fórmulas</span>
+      </button>
+
+      <button id="btnTheme" title="Alternar Tema Claro/Escuro (Projetor)" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition active:scale-95" aria-label="Tema">
+        <svg id="iconSun" class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+        <svg id="iconMoon" class="w-4 h-4 hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ÁREA PRINCIPAL -->
+  <main class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+
+    <!-- COLUNA DO TANQUE DE ONDAS -->
+    <section id="canvasContainer" class="relative w-full h-[55%] lg:h-full lg:w-[66%] xl:w-[68%] bg-slate-950 overflow-hidden shrink-0 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col">
+
+      <!-- BARRA SUPERIOR DE MODOS DO EXPERIMENTO -->
+      <div class="shrink-0 px-2 py-1.5 bg-slate-900/95 border-b border-slate-800/80 flex items-center gap-1 overflow-x-auto custom-scroll z-10">
+        <button data-mode="double_slit" class="mode-btn px-2.5 py-1.5 rounded-lg bg-cyan-600 text-white text-xs font-bold whitespace-nowrap transition">1. Dupla Fenda (Young)</button>
+        <button data-mode="two_sources" class="mode-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold whitespace-nowrap transition">2. Duas Fontes (S₁ e S₂)</button>
+        <button data-mode="single_slit" class="mode-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold whitespace-nowrap transition">3. Fenda Simples</button>
+        <button data-mode="free_tank" class="mode-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold whitespace-nowrap transition">4. Tanque Livre</button>
+      </div>
+
+      <!-- VIEWPORT CAMADA DUPLA: WEBGL ÁGUA HD + OVERLAY VETORIAL NÍTIDO -->
+      <div id="tankViewport" class="relative flex-1 w-full min-h-0 overflow-hidden bg-slate-950">
+        <canvas id="glWaterCanvas" class="absolute inset-0 w-full h-full"></canvas>
+        <canvas id="overlayCanvas" class="absolute inset-0 w-full h-full"></canvas>
+
+        <!-- HUD SUPERIOR ESQUERDO -->
+        <div class="absolute top-2.5 left-2.5 pointer-events-none bg-slate-950/75 backdrop-blur-md border border-slate-700/70 rounded-xl px-2.5 py-1.5 text-[11px] sm:text-xs font-mono shadow-lg space-y-0.5">
+          <div class="text-cyan-300 font-bold">λ = <span id="hudLambda">4.00</span> cm</div>
+          <div class="text-slate-300">f = <span id="hudFreq">6.0</span> Hz | v = <span id="hudVel">24</span> cm/s</div>
+          <div id="hudHint" class="text-[10px] font-sans text-emerald-300/95 pt-0.5">Arraste o sensor verde para medir</div>
+        </div>
+
+        <!-- FERRAMENTAS DO MODO TANQUE LIVRE -->
+        <div id="freeTankTools" class="hidden absolute top-2.5 right-2.5 bg-slate-900/90 backdrop-blur-md border border-slate-700 rounded-xl p-1.5 flex items-center gap-1 shadow-lg z-10">
+          <button data-tool="ripple" class="free-tool-btn px-2.5 py-1 rounded-lg bg-cyan-600 text-white text-xs font-bold">💧 Tocar Água</button>
+          <button data-tool="wall" class="free-tool-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold">🧱 Barreira</button>
+          <button data-tool="erase" class="free-tool-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold">🧹 Apagar</button>
+        </div>
+
+        <!-- BARRA FLUTUANTE INFERIOR -->
+        <div class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 pointer-events-none z-10">
+          <div class="flex items-center gap-1.5 pointer-events-auto">
+            <button id="btnPause" class="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-lg flex items-center gap-1.5 transition">
+              <span id="pauseLabel">Pausar</span>
+            </button>
+
+            <button id="btnStep" title="Avançar 1 Passo" class="p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 backdrop-blur-md border border-slate-700 text-slate-100 shadow-lg transition" aria-label="Avançar">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 4l10 8-10 8V4zm14 1v14" />
+              </svg>
+            </button>
+
+            <button id="btnCalm" class="px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 active:scale-95 backdrop-blur-md border border-slate-700 text-slate-200 font-semibold text-xs sm:text-sm shadow-lg transition">
+              Limpar Água
+            </button>
+          </div>
+
+          <div id="probeQuickBadge" class="pointer-events-none bg-slate-950/80 backdrop-blur-md border border-emerald-500/40 rounded-xl px-2.5 py-1.5 text-[11px] sm:text-xs font-semibold text-emerald-300 shadow-lg truncate max-w-[50%]">
+            Sonda: Construtiva
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COLUNA DE CONTROLES -->
+    <aside id="controlPanel" class="flex-1 lg:h-full lg:w-[34%] xl:w-[32%] bg-slate-900 flex flex-col min-h-0 overflow-hidden">
+
+      <!-- ABAS MOBILE -->
+      <nav id="mobileTabs" class="lg:hidden grid grid-cols-3 border-b border-slate-800 bg-slate-950/60 shrink-0 text-xs font-semibold">
+        <button data-tab="controles" class="tab-btn py-2.5 text-center border-b-2 border-cyan-500 text-cyan-400">Parâmetros</button>
+        <button data-tab="analise" class="tab-btn py-2.5 text-center border-b-2 border-transparent text-slate-400">Visual & Sonda</button>
+        <button data-tab="presets" class="tab-btn py-2.5 text-center border-b-2 border-transparent text-slate-400">Presets</button>
+      </nav>
+
+      <!-- CONTEÚDO ROLÁVEL -->
+      <div class="flex-1 overflow-y-auto custom-scroll p-3 sm:p-4 space-y-3.5">
+
+        <!-- SEÇÃO 1: PARÂMETROS DA ONDA -->
+        <div id="sec-controles" class="tab-section space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Parâmetros da Onda</h2>
+            <button id="btnResetParams" class="text-xs font-semibold text-cyan-400 hover:text-cyan-300">Restaurar</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
+            <!-- Frequência -->
+            <div class="p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/60 space-y-1">
+              <div class="flex justify-between items-center text-xs">
+                <label for="slFreq" class="font-semibold text-slate-200">Frequência (f)</label>
+                <span id="valFreq" class="font-mono font-bold text-cyan-400">6.0 Hz</span>
+              </div>
+              <input id="slFreq" type="range" min="1.5" max="14.0" step="0.1" value="6.0" />
+            </div>
+
+            <!-- Velocidade -->
+            <div class="p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/60 space-y-1">
+              <div class="flex justify-between items-center text-xs">
+                <label for="slVel" class="font-semibold text-slate-200">Velocidade no Meio (v)</label>
+                <span id="valVel" class="font-mono font-bold text-cyan-400">24 cm/s</span>
+              </div>
+              <input id="slVel" type="range" min="10" max="36" step="1" value="24" />
+            </div>
+
+            <!-- Amplitude -->
+            <div class="p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/60 space-y-1">
+              <div class="flex justify-between items-center text-xs">
+                <label for="slAmp" class="font-semibold text-slate-200">Amplitude (A)</label>
+                <span id="valAmp" class="font-mono font-bold text-cyan-400">1.00</span>
+              </div>
+              <input id="slAmp" type="range" min="0.2" max="2.0" step="0.05" value="1.0" />
+            </div>
+
+            <!-- Separação entre fendas/fontes -->
+            <div id="ctrlSeparation" class="p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/60 space-y-1">
+              <div class="flex justify-between items-center text-xs">
+                <label for="slSep" class="font-semibold text-slate-200">Separação entre Fendas (d)</label>
+                <span id="valSep" class="font-mono font-bold text-cyan-400">12.0 cm</span>
+              </div>
+              <input id="slSep" type="range" min="3.0" max="26.0" step="0.5" value="12.0" />
+            </div>
+
+            <!-- Largura da fenda -->
+            <div id="ctrlSlitWidth" class="p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/60 space-y-1">
+              <div class="flex justify-between items-center text-xs">
+                <label for="slSlitW" class="font-semibold text-slate-200">Largura da Fenda (a)</label>
+                <span id="valSlitW" class="font-mono font-bold text-cyan-400">2.4 cm</span>
+              </div>
+              <input id="slSlitW" type="range" min="0.8" max="8.0" step="0.2" value="2.4" />
+            </div>
+
+            <!-- Diferença de Fase -->
+            <div id="ctrlPhase" class="p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/60 space-y-1">
+              <div class="flex justify-between items-center text-xs">
+                <label for="slPhase" class="font-semibold text-slate-200">Diferença de Fase (Δφ)</label>
+                <span id="valPhase" class="font-mono font-bold text-cyan-400">0°</span>
+              </div>
+              <input id="slPhase" type="range" min="0" max="360" step="15" value="0" />
+            </div>
+          </div>
+        </div>
+
+        <!-- SEÇÃO 2: VISUAL DA ÁGUA & ANÁLISE -->
+        <div id="sec-analise" class="tab-section hidden lg:block space-y-2.5 pt-1 lg:border-t lg:border-slate-800">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Renderização Óptica da Água</h2>
+
+          <!-- 3 Modos Visuais de Alta Definição -->
+          <div class="grid grid-cols-1 gap-1.5 text-xs">
+            <button data-palette="water" class="palette-btn p-2 rounded-xl bg-cyan-600 text-white font-bold border border-cyan-400/50 text-left flex items-center justify-between transition">
+              <span>💧 Água Realista (Refração & Cáusticas)</span>
+              <span class="text-[10px] font-mono bg-white/20 px-1.5 py-0.5 rounded">HD</span>
+            </button>
+            <button data-palette="lightbox" class="palette-btn p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold border border-slate-700 text-left flex items-center justify-between transition">
+              <span>🔦 Cuba de Luz (Projeção Escolar)</span>
+              <span class="text-[10px] font-mono text-slate-400">Cáustica</span>
+            </button>
+            <button data-palette="scientific" class="palette-btn p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold border border-slate-700 text-left flex items-center justify-between transition">
+              <span>🌓 Mapa Científico (Amplitude / Fase)</span>
+              <span class="text-[10px] font-mono text-slate-400">Crista/Vale</span>
+            </button>
+          </div>
+
+          <!-- Sobreposições Analíticas -->
+          <div class="space-y-1.5 text-xs pt-1">
+            <label class="flex items-center justify-between p-2 rounded-xl bg-slate-800/60 border border-slate-700/60 cursor-pointer">
+              <div>
+                <div class="font-semibold text-slate-100">Linhas Nodais Teóricas</div>
+                <div class="text-[11px] text-slate-400">Hipérboles de interferência destrutiva</div>
+              </div>
+              <input id="chkNodal" type="checkbox" class="w-4 h-4 accent-cyan-500" />
+            </label>
+
+            <label class="flex items-center justify-between p-2 rounded-xl bg-slate-800/60 border border-slate-700/60 cursor-pointer">
+              <div>
+                <div class="font-semibold text-slate-100">Anteparo de Intensidade I(y)</div>
+                <div class="text-[11px] text-slate-400">Franjas de interferência na borda direita</div>
+              </div>
+              <input id="chkScreen" type="checkbox" checked class="w-4 h-4 accent-cyan-500" />
+            </label>
+
+            <label class="flex items-center justify-between p-2 rounded-xl bg-slate-800/60 border border-slate-700/60 cursor-pointer">
+              <div>
+                <div class="font-semibold text-slate-100">Sonda de Medição Arrastável</div>
+                <div class="text-[11px] text-slate-400">Osciloscópio local e cálculo de Δr</div>
+              </div>
+              <input id="chkProbe" type="checkbox" checked class="w-4 h-4 accent-emerald-500" />
+            </label>
+          </div>
+
+          <!-- Cartão da Sonda & Osciloscópio -->
+          <div id="probeCard" class="p-2.5 rounded-xl bg-slate-950/75 border border-emerald-500/30 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-emerald-400">📡 Sonda de Interferência</span>
+              <span id="probeType" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">Construtiva</span>
+            </div>
+
+            <canvas id="scopeCanvas" class="w-full h-14 rounded-lg bg-slate-900 border border-slate-800"></canvas>
+
+            <div class="grid grid-cols-3 gap-1.5 text-[11px] font-mono text-center">
+              <div class="p-1.5 rounded-lg bg-slate-900">
+                <div class="text-slate-400 font-sans text-[10px]">r₁ / r₂</div>
+                <div id="probeR12" class="text-slate-200 font-bold">0.0 / 0.0</div>
+              </div>
+              <div class="p-1.5 rounded-lg bg-slate-900">
+                <div class="text-slate-400 font-sans text-[10px]">Δr = |r₁−r₂|</div>
+                <div id="probeDr" class="text-cyan-300 font-bold">0.00 cm</div>
+              </div>
+              <div class="p-1.5 rounded-lg bg-slate-900">
+                <div class="text-slate-400 font-sans text-[10px]">Múltiplo λ</div>
+                <div id="probeLambdaRatio" class="text-amber-300 font-bold">0.00 λ</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SEÇÃO 3: PRESETS RÁPIDOS -->
+        <div id="sec-presets" class="tab-section hidden lg:block space-y-2 pt-1 lg:border-t lg:border-slate-800">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Experimentos Prontos</h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-1.5">
+            <button data-preset="young" class="preset-btn p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 text-left transition">
+              <div class="text-xs font-bold text-cyan-400">🔬 Young Clássico (Dupla Fenda)</div>
+              <div class="text-[11px] text-slate-400">Onda plana difratando em 2 fendas com anteparo</div>
+            </button>
+
+            <button data-preset="out_phase" class="preset-btn p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 text-left transition">
+              <div class="text-xs font-bold text-rose-400">⚡ Oposição de Fase (Δφ = 180°)</div>
+              <div class="text-[11px] text-slate-400">Anulação total ao longo da linha central</div>
+            </button>
+
+            <button data-preset="diffraction" class="preset-btn p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 text-left transition">
+              <div class="text-xs font-bold text-amber-400">🌊 Difração Estreita (a &lt; λ)</div>
+              <div class="text-[11px] text-slate-400">Fenda estreita espalhando ondas semicirculares</div>
+            </button>
+
+            <button data-preset="high_freq" class="preset-btn p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 text-left transition">
+              <div class="text-xs font-bold text-purple-400">✨ Alta Frequência (λ Curto)</div>
+              <div class="text-[11px] text-slate-400">Aumento no número de franjas de interferência</div>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+  </main>
+
+  <!-- MODAL DE FÓRMULAS -->
+  <div id="modalFormulas" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-sm">
+    <div class="bg-slate-900 text-slate-100 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[88dvh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 sm:px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="text-base sm:text-lg font-bold text-cyan-400">Fórmulas & Conceitos — Ondulatória</h3>
+        <button id="btnCloseModal" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-6 overflow-y-auto custom-scroll space-y-4 text-xs sm:text-sm leading-relaxed text-slate-300">
+        <div class="p-3.5 rounded-xl bg-slate-800/70 border border-cyan-500/30 space-y-1.5">
+          <h4 class="font-bold text-cyan-400">1. Equação Fundamental da Ondulatória</h4>
+          <div class="font-mono bg-slate-950/70 p-2.5 rounded-lg text-cyan-200 text-xs">
+            v = λ · f &nbsp;&nbsp;⇒&nbsp;&nbsp; λ = v / f
+          </div>
+          <p class="text-xs text-slate-400">Quanto maior a frequência ($f$), menor o comprimento de onda ($\lambda$) e mais próximas ficam as cristas.</p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-800/70 border border-emerald-500/30 space-y-1.5">
+          <h4 class="font-bold text-emerald-400">2. Interferência Construtiva e Destrutiva (Fontes em Fase)</h4>
+          <div class="font-mono bg-slate-950/70 p-2.5 rounded-lg text-emerald-200 text-xs space-y-1">
+            <div>• <strong>Construtiva (Crista + Crista):</strong> Δr = |r₁ − r₂| = n · λ</div>
+            <div>• <strong>Destrutiva (Linha Nodal):</strong> Δr = |r₁ − r₂| = (n + ½) · λ</div>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-800/70 border border-indigo-500/30 space-y-1.5">
+          <h4 class="font-bold text-indigo-300">3. Experimento da Dupla Fenda de Young</h4>
+          <div class="font-mono bg-slate-950/70 p-2.5 rounded-lg text-indigo-200 text-xs">
+            Máximos no anteparo: d · sen(θ) = n · λ
+          </div>
+          <p class="text-xs text-slate-400">Cada fenda difrata a onda incidente (Princípio de Huygens), gerando um padrão de franjas claras (máximos) e escuras (mínimos) no anteparo.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // =========================================================================
+      // 1. MALHA FÍSICA FDTD 2D DE ALTA ESTABILIDADE
+      // =========================================================================
+      const NX = 300;
+      const NY = 196;
+      const SIZE = NX * NY;
+      const CM_PER_CELL = 0.20; // Tanque de 60.0 cm x 39.2 cm
+
+      let uPrev = new Float32Array(SIZE);
+      let uCurr = new Float32Array(SIZE);
+      let uNext = new Float32Array(SIZE);
+      let wallMask = new Uint8Array(SIZE);
+      let screenIntensity = new Float32Array(NY);
+
+      // Buffer RGBA (4 bytes por célula):
+      // R = byte alto da altura (16-bit), G = byte baixo da altura (16-bit), B = máscara de parede, A = 255
+      const packedField = new Uint8Array(SIZE * 4);
+
+      const state = {
+        mode: 'double_slit',
+        freq: 6.0,
+        vel: 24.0,
+        amp: 1.0,
+        sepCm: 12.0,
+        slitWidthCm: 2.4,
+        phaseDeg: 0,
+        damping: 0.0018,
+
+        paused: false,
+        palette: 'water', // 'water' | 'lightbox' | 'scientific'
+        darkTheme: true,
+        freeTool: 'ripple',
+
+        showNodal: false,
+        showScreen: true,
+        showProbe: true,
+
+        s1: { nx: 0.28, ny: 0.34 },
+        s2: { nx: 0.28, ny: 0.66 },
+
+        probe: {
+          nx: 0.68,
+          ny: 0.50,
+          history: new Float32Array(120),
+          histIdx: 0,
+        },
+
+        dragging: null,
+        simTime: 0,
+      };
+
+      // =========================================================================
+      // 2. PIPELINE WEBGL HD (REFRAÇÃO, CÁUSTICAS, FRESNEL & NORMAL MAPPING)
+      // =========================================================================
+      const glCanvas = document.getElementById('glWaterCanvas');
+      const overlayCanvas = document.getElementById('overlayCanvas');
+      const octx = overlayCanvas.getContext('2d');
+      const scopeCanvas = document.getElementById('scopeCanvas');
+      const scopeCtx = scopeCanvas.getContext('2d');
+
+      let gl = glCanvas.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: false });
+      let useWebGL = Boolean(gl);
+      let glProgram = null;
+      let glTexture = null;
+      let uLocs = {};
+
+      // Fallback 2D HD caso WebGL esteja bloqueado
+      const fallbackCanvas = document.createElement('canvas');
+      fallbackCanvas.width = NX;
+      fallbackCanvas.height = NY;
+      const fallbackCtx = fallbackCanvas.getContext('2d');
+      const fallbackImg = fallbackCtx.createImageData(NX, NY);
+      const fallbackPix = new Uint32Array(fallbackImg.data.buffer);
+
+      const VERTEX_SHADER_SRC = `
+        attribute vec2 a_pos;
+        varying vec2 v_uv;
+        void main() {
+          v_uv = a_pos * 0.5 + 0.5;
+          v_uv.y = 1.0 - v_uv.y;
+          gl_Position = vec4(a_pos, 0.0, 1.0);
+        }
+      `;
+
+      const FRAGMENT_SHADER_SRC = `
+        precision highp float;
+        varying vec2 v_uv;
+        uniform sampler2D u_field;
+        uniform vec2 u_texel;
+        uniform vec2 u_res;
+        uniform float u_tankRatio;
+        uniform int u_mode;
+        uniform float u_dark;
+
+        // Decodifica altura de 16 bits armazenada nos canais R (alto) e G (baixo)
+        float sampleHeight(vec2 uv) {
+          vec4 tex = texture2D(u_field, clamp(uv, vec2(0.0), vec2(1.0)));
+          float h16 = tex.r * 255.0 * 256.0 + tex.g * 255.0;
+          return (h16 - 32768.0) / 4200.0;
+        }
+
+        // Máscara suavizada da barreira física
+        float sampleWall(vec2 uv) {
+          return texture2D(u_field, clamp(uv, vec2(0.0), vec2(1.0))).b;
+        }
+
+        void main() {
+          // Recorta área do anteparo lateral direito se ativo
+          if (v_uv.x > u_tankRatio) {
+            gl_FragColor = vec4(0.01, 0.02, 0.06, 1.0);
+            return;
+          }
+
+          vec2 uv = vec2(v_uv.x / u_tankRatio, v_uv.y);
+
+          // Amostragem de altura e gradiente espacial suave (Sobel / diferenças centrais)
+          vec2 dx = vec2(u_texel.x * 1.15, 0.0);
+          vec2 dy = vec2(0.0, u_texel.y * 1.15);
+
+          float hC = sampleHeight(uv);
+          float hL = sampleHeight(uv - dx);
+          float hR = sampleHeight(uv + dx);
+          float hU = sampleHeight(uv - dy);
+          float hD = sampleHeight(uv + dy);
+
+          float wall = sampleWall(uv);
+          float wallBlur = (
+            sampleWall(uv - dx) + sampleWall(uv + dx) +
+            sampleWall(uv - dy) + sampleWall(uv + dy)
+          ) * 0.25;
+
+          // Derivadas de primeira e segunda ordem (Laplaciano óptico = convergência de cáusticas)
+          float dhdx = (hR - hL) * 0.5;
+          float dhdy = (hD - hU) * 0.5;
+          float laplacian = (hL + hR + hU + hD - 4.0 * hC);
+
+          // Normal 3D da superfície da água
+          vec3 normal = normalize(vec3(-dhdx * 3.4, -dhdy * 3.4, 1.0));
+
+          // Vetor de luz de estúdio superior-esquerda inclinada
+          vec3 lightDir = normalize(vec3(-0.42, -0.52, 0.74));
+          vec3 viewDir = vec3(0.0, 0.0, 1.0);
+          vec3 halfVec = normalize(lightDir + viewDir);
+
+          // Brilho especular de Blinn-Phong + Fresnel
+          float spec = pow(max(dot(normal, halfVec), 0.0), 48.0);
+          float fresnel = pow(1.0 - max(dot(normal, viewDir), 0.0), 3.0);
+
+          // Cáusticas físicas: cristas (laplaciano < 0) convergem raios de luz no fundo do tanque
+          float caustic = clamp(-laplacian * 2.8, -0.55, 0.95);
+
+          // Refração óptica da grade milimetrada do fundo do tanque
+          vec2 refractedUV = uv + normal.xy * 0.032;
+          vec2 cmCoord = refractedUV * vec2(60.0, 39.2);
+          vec2 grid1 = abs(fract(cmCoord) - 0.5);
+          vec2 grid5 = abs(fract(cmCoord * 0.2) - 0.5);
+          float minorLine = 1.0 - smoothstep(0.45, 0.495, max(grid1.x, grid1.y));
+          float majorLine = 1.0 - smoothstep(0.475, 0.498, max(grid5.x, grid5.y));
+
+          // Vinheta sutil das bordas da cuba de vidro
+          vec2 edgeDist = min(uv, 1.0 - uv);
+          float tankVignette = smoothstep(0.0, 0.045, min(edgeDist.x, edgeDist.y));
+
+          vec3 color = vec3(0.0);
+
+          if (u_mode == 0) {
+            // MODO 0: ÁGUA REALISTA (REFRAÇÃO + CÁUSTICAS + ABSORÇÃO DE PROFUNDIDADE)
+            vec3 deepWater = mix(vec3(0.03, 0.22, 0.36), vec3(0.02, 0.16, 0.28), u_dark);
+            vec3 shallowCrest = vec3(0.12, 0.68, 0.86);
+            vec3 gridColor = vec3(0.24, 0.78, 0.92);
+
+            float depthFactor = clamp(0.48 + hC * 0.55, 0.0, 1.0);
+            vec3 baseWater = mix(deepWater, shallowCrest, depthFactor);
+
+            // Adiciona grade refratada no fundo do tanque
+            float gridMask = (minorLine * 0.14 + majorLine * 0.28) * (1.0 - clamp(abs(hC) * 0.5, 0.0, 0.6));
+            baseWater = mix(baseWater, gridColor, gridMask);
+
+            // Aplica cáusticas luminosas no fundo e sombras nos vales
+            baseWater += vec3(0.20, 0.48, 0.58) * caustic;
+
+            // Reflexo especular da luz superior + céu Fresnel
+            vec3 skyTint = vec3(0.75, 0.94, 1.0);
+            color = baseWater + skyTint * (spec * 0.72 + fresnel * 0.22);
+
+            // Menisco úmido brilhante ao redor das barreiras
+            float meniscus = smoothstep(0.05, 0.45, wallBlur) * (1.0 - smoothstep(0.45, 0.85, wallBlur));
+            color += vec3(0.25, 0.65, 0.80) * meniscus * 0.55;
+
+            color *= mix(0.76, 1.0, tankVignette);
+
+          } else if (u_mode == 1) {
+            // MODO 1: CUBA DE LUZ (PROJEÇÃO ESCOLAR EM LABORATÓRIO)
+            float projLight = 0.58 + caustic * 0.65 + hC * 0.18 + spec * 0.35;
+            vec3 bgLight = mix(vec3(0.84, 0.93, 0.98), vec3(0.72, 0.86, 0.95), u_dark * 0.5);
+            vec3 causticBright = vec3(0.98, 1.0, 1.0);
+            vec3 troughShadow = vec3(0.18, 0.34, 0.48);
+
+            color = mix(troughShadow, bgLight, clamp(projLight, 0.0, 1.0));
+            color = mix(color, causticBright, clamp(caustic * 0.85, 0.0, 1.0));
+            color -= vec3(0.08, 0.12, 0.16) * (minorLine * 0.25 + majorLine * 0.45);
+            color *= mix(0.82, 1.0, tankVignette);
+
+          } else {
+            // MODO 2: MAPA CIENTÍFICO (AMPLITUDE & FASE CRISTA/VALE)
+            vec3 crestCol = vec3(0.98, 0.58, 0.12); // Âmbar dourado (Crista +)
+            vec3 zeroCol  = vec3(0.07, 0.11, 0.18); // Neutro escuro (Nó = 0)
+            vec3 troughCol = vec3(0.06, 0.55, 0.95); // Azul ciano (Vale -)
+
+            float amp = clamp(hC * 1.45, -1.0, 1.0);
+            if (amp >= 0.0) {
+              color = mix(zeroCol, crestCol, pow(amp, 0.85));
+            } else {
+              color = mix(zeroCol, troughCol, pow(-amp, 0.85));
+            }
+            color += vec3(0.12) * majorLine;
+            color += vec3(0.25) * spec;
+          }
+
+          // Renderização 3D chanfrada das barreiras físicas
+          if (wall > 0.15) {
+            float wallEdge = smoothstep(0.15, 0.65, wall);
+            float bevel = clamp((sampleWall(uv - vec2(u_texel.x, u_texel.y)) - sampleWall(uv + vec2(u_texel.x, u_texel.y))) * 0.5 + 0.5, 0.0, 1.0);
+            vec3 barrierBase = mix(vec3(0.22, 0.27, 0.35), vec3(0.45, 0.52, 0.62), bevel);
+            color = mix(color, barrierBase, wallEdge);
+          } else if (wallBlur > 0.02) {
+            // Sombra suave da barreira projetada sobre a água
+            color *= (1.0 - wallBlur * 0.32);
+          }
+
+          gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
+        }
+      `;
+
+      function initWebGL() {
+        if (!gl) return false;
+        try {
+          const vs = gl.createShader(gl.VERTEX_SHADER);
+          gl.shaderSource(vs, VERTEX_SHADER_SRC);
+          gl.compileShader(vs);
+          if (!gl.getShaderParameter(vs, gl.COMPILE_STATUS)) return false;
+
+          const fs = gl.createShader(gl.FRAGMENT_SHADER);
+          gl.shaderSource(fs, FRAGMENT_SHADER_SRC);
+          gl.compileShader(fs);
+          if (!gl.getShaderParameter(fs, gl.COMPILE_STATUS)) {
+            console.warn('Fragment shader error:', gl.getShaderInfoLog(fs));
+            return false;
+          }
+
+          glProgram = gl.createProgram();
+          gl.attachShader(glProgram, vs);
+          gl.attachShader(glProgram, fs);
+          gl.linkProgram(glProgram);
+          if (!gl.getProgramParameter(glProgram, gl.LINK_STATUS)) return false;
+
+          gl.useProgram(glProgram);
+
+          const quadVerts = new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]);
+          const buf = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+          gl.bufferData(gl.ARRAY_BUFFER, quadVerts, gl.STATIC_DRAW);
+
+          const aPos = gl.getAttribLocation(glProgram, 'a_pos');
+          gl.enableVertexAttribArray(aPos);
+          gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+          glTexture = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D, glTexture);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+          uLocs = {
+            field: gl.getUniformLocation(glProgram, 'u_field'),
+            texel: gl.getUniformLocation(glProgram, 'u_texel'),
+            res: gl.getUniformLocation(glProgram, 'u_res'),
+            tankRatio: gl.getUniformLocation(glProgram, 'u_tankRatio'),
+            mode: gl.getUniformLocation(glProgram, 'u_mode'),
+            dark: gl.getUniformLocation(glProgram, 'u_dark'),
+          };
+
+          gl.uniform1i(uLocs.field, 0);
+          gl.uniform2f(uLocs.texel, 1.0 / NX, 1.0 / NY);
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      useWebGL = initWebGL();
+      if (!useWebGL) {
+        document.getElementById('gpuBadge').textContent = 'Canvas 2D HD';
+      }
+
+      // =========================================================================
+      // 3. BARREIRAS E FONTES POR MODO
+      // =========================================================================
+      function rebuildObstacles() {
+        if (state.mode === 'free_tank') return;
+        wallMask.fill(0);
+
+        if (state.mode === 'double_slit' || state.mode === 'single_slit') {
+          const wallX = Math.floor(NX * 0.32);
+          const halfThick = 2; // Espessura sólida sem vazamentos numéricos
+          const centerY = Math.floor(NY * 0.5);
+          const slitHalfCells = Math.max(1, Math.round((state.slitWidthCm / CM_PER_CELL) * 0.5));
+
+          for (let y = 0; y < NY; y++) {
+            let isOpening = false;
+            if (state.mode === 'single_slit') {
+              if (Math.abs(y - centerY) <= slitHalfCells) isOpening = true;
+            } else {
+              const sepCells = Math.round(state.sepCm / CM_PER_CELL);
+              const slit1Y = Math.round(centerY - sepCells * 0.5);
+              const slit2Y = Math.round(centerY + sepCells * 0.5);
+              if (Math.abs(y - slit1Y) <= slitHalfCells || Math.abs(y - slit2Y) <= slitHalfCells) {
+                isOpening = true;
+              }
+            }
+
+            if (!isOpening) {
+              for (let dx = -halfThick; dx <= halfThick; dx++) {
+                const x = wallX + dx;
+                if (x >= 0 && x < NX) wallMask[y * NX + x] = 1;
+              }
+            }
+          }
+        }
+      }
+
+      function syncTwoSourcesFromSeparation() {
+        const sepNorm = state.sepCm / (NY * CM_PER_CELL);
+        const clamped = Math.max(0.08, Math.min(0.75, sepNorm));
+        state.s1.ny = 0.5 - clamped * 0.5;
+        state.s2.ny = 0.5 + clamped * 0.5;
+      }
+
+      function clearWater() {
+        uPrev.fill(0);
+        uCurr.fill(0);
+        uNext.fill(0);
+        screenIntensity.fill(0);
+        state.probe.history.fill(0);
+        state.simTime = 0;
+      }
+
+      // =========================================================================
+      // 4. INTEGRAÇÃO DA EQUAÇÃO DE ONDA 2D COM CAMADA ABSORVENTE (PML/SPONGE)
+      // =========================================================================
+      function stepWavePhysics() {
+        const courant = 0.16 + (state.vel / 36.0) * 0.48;
+        const c2 = courant * courant;
+        const dt = (courant * CM_PER_CELL) / state.vel;
+        state.simTime += dt;
+
+        const omega = 2 * Math.PI * state.freq;
+        const phaseRad = (state.phaseDeg * Math.PI) / 180;
+        const damp = 1.0 - state.damping;
+
+        // Fontes de onda
+        if (state.mode === 'double_slit' || state.mode === 'single_slit') {
+          const srcX = 18;
+          const val = state.amp * 1.45 * Math.sin(omega * state.simTime);
+          for (let y = 18; y < NY - 18; y++) {
+            const idx = y * NX + srcX;
+            if (!wallMask[idx]) uCurr[idx] = val;
+          }
+        } else if (state.mode === 'two_sources') {
+          const x1 = Math.max(18, Math.min(NX - 18, Math.round(state.s1.nx * NX)));
+          const y1 = Math.max(18, Math.min(NY - 18, Math.round(state.s1.ny * NY)));
+          const x2 = Math.max(18, Math.min(NX - 18, Math.round(state.s2.nx * NX)));
+          const y2 = Math.max(18, Math.min(NY - 18, Math.round(state.s2.ny * NY)));
+
+          uCurr[y1 * NX + x1] = state.amp * 2.9 * Math.sin(omega * state.simTime);
+          uCurr[y2 * NX + x2] = state.amp * 2.9 * Math.sin(omega * state.simTime + phaseRad);
+        }
+
+        // Laplaciano 2D com bordas absorventes suaves
+        const spongeMargin = 18;
+        for (let y = 1; y < NY - 1; y++) {
+          const row = y * NX;
+          const dyEdge = Math.min(y, NY - 1 - y);
+
+          for (let x = 1; x < NX - 1; x++) {
+            const idx = row + x;
+            if (wallMask[idx]) {
+              uNext[idx] = 0;
+              continue;
+            }
+
+            const uC = uCurr[idx];
+            const uL = wallMask[idx - 1] ? uC : uCurr[idx - 1];
+            const uR = wallMask[idx + 1] ? uC : uCurr[idx + 1];
+            const uU = wallMask[idx - NX] ? uC : uCurr[idx - NX];
+            const uD = wallMask[idx + NX] ? uC : uCurr[idx + NX];
+
+            const laplacian = (uL + uR + uU + uD - 4.0 * uC);
+            let nextVal = (2.0 * uC - uPrev[idx] + c2 * laplacian) * damp;
+
+            const dxEdge = Math.min(x, NX - 1 - x);
+            const minEdge = Math.min(dxEdge, dyEdge);
+            if (minEdge < spongeMargin) {
+              const r = (spongeMargin - minEdge) / spongeMargin;
+              nextVal *= (1.0 - 0.13 * r * r);
+            }
+
+            uNext[idx] = nextVal;
+          }
+        }
+
+        // Acumula intensidade no anteparo direito
+        const screenX = NX - 22;
+        for (let y = 16; y < NY - 16; y++) {
+          const val = uNext[y * NX + screenX];
+          screenIntensity[y] = screenIntensity[y] * 0.968 + (val * val) * 0.032;
+        }
+
+        const tmp = uPrev;
+        uPrev = uCurr;
+        uCurr = uNext;
+        uNext = tmp;
+      }
+
+      // =========================================================================
+      // 5. UPLOAD PARA GPU (16-BIT RG ENCODING) E RENDERIZAÇÃO HÍBRIDA
+      // =========================================================================
+      function renderWaterGPU(W, H, tankRatio) {
+        // Codifica altura float em 16 bits sem degraus (R = high byte, G = low byte, B = wall)
+        for (let i = 0; i < SIZE; i++) {
+          const p = i * 4;
+          const clamped = Math.max(-7.5, Math.min(7.5, uCurr[i]));
+          const h16 = Math.round(clamped * 4200 + 32768);
+          packedField[p] = (h16 >> 8) & 255;
+          packedField[p + 1] = h16 & 255;
+          packedField[p + 2] = wallMask[i] ? 255 : 0;
+          packedField[p + 3] = 255;
+        }
+
+        gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+        gl.useProgram(glProgram);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, glTexture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, NX, NY, 0, gl.RGBA, gl.UNSIGNED_BYTE, packedField);
+
+        const modeMap = { water: 0, lightbox: 1, scientific: 2 };
+        gl.uniform2f(uLocs.res, W, H);
+        gl.uniform1f(uLocs.tankRatio, tankRatio);
+        gl.uniform1i(uLocs.mode, modeMap[state.palette] ?? 0);
+        gl.uniform1f(uLocs.dark, state.darkTheme ? 1.0 : 0.0);
+
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+
+      function renderWaterFallback2D(tankW, H) {
+        for (let y = 0; y < NY; y++) {
+          const row = y * NX;
+          for (let x = 0; x < NX; x++) {
+            const idx = row + x;
+            if (wallMask[idx]) {
+              fallbackPix[idx] = (255 << 24) | (116 << 16) | (100 << 8) | 85;
+              continue;
+            }
+            const u = uCurr[idx];
+            const gx = (x > 0 && x < NX - 1) ? (uCurr[idx + 1] - uCurr[idx - 1]) : 0;
+            const gy = (y > 0 && y < NY - 1) ? (uCurr[idx + NX] - uCurr[idx - NX]) : 0;
+            const shade = (gx + gy) * 42;
+            const r = Math.max(0, Math.min(255, Math.round(12 + u * 55 + shade)));
+            const g = Math.max(0, Math.min(255, Math.round(115 + u * 95 + shade * 1.1)));
+            const b = Math.max(0, Math.min(255, Math.round(185 + u * 70 + shade * 1.2)));
+            fallbackPix[idx] = (255 << 24) | (b << 16) | (g << 8) | r;
+          }
+        }
+        fallbackCtx.putImageData(fallbackImg, 0, 0);
+        octx.imageSmoothingEnabled = true;
+        octx.drawImage(fallbackCanvas, 0, 0, tankW, H);
+      }
+
+      function getEffectiveSources() {
+        if (state.mode === 'two_sources') return [state.s1, state.s2];
+        if (state.mode === 'double_slit') {
+          const sepNorm = state.sepCm / (NY * CM_PER_CELL);
+          return [
+            { nx: 0.32, ny: 0.5 - sepNorm * 0.5 },
+            { nx: 0.32, ny: 0.5 + sepNorm * 0.5 },
+          ];
+        }
+        return [{ nx: 0.32, ny: 0.5 }];
+      }
+
+      function renderVectorOverlays(W, H, tankW) {
+        if (useWebGL) {
+          octx.clearRect(0, 0, W, H);
+        }
+
+        const lambdaCm = state.vel / state.freq;
+        const tankWidthCm = NX * CM_PER_CELL;
+        const tankHeightCm = NY * CM_PER_CELL;
+
+        // 1. Linhas Nodais Teóricas (Hipérboles tracejadas)
+        if (state.showNodal && (state.mode === 'two_sources' || state.mode === 'double_slit')) {
+          const [src1, src2] = getEffectiveSources();
+          const x1Cm = src1.nx * tankWidthCm;
+          const y1Cm = src1.ny * tankHeightCm;
+          const x2Cm = src2.nx * tankWidthCm;
+          const y2Cm = src2.ny * tankHeightCm;
+          const phaseShiftLambda = (state.phaseDeg / 360) * lambdaCm;
+
+          octx.save();
+          const stepPx = 5;
+          for (let n = -8; n <= 8; n++) {
+            const target = (n + 0.5) * lambdaCm;
+            octx.strokeStyle = state.palette === 'lightbox'
+              ? 'rgba(225, 29, 72, 0.72)'
+              : 'rgba(251, 113, 133, 0.65)';
+            octx.lineWidth = 1.6;
+            octx.setLineDash([5, 5]);
+
+            const startX = state.mode === 'double_slit' ? tankW * 0.33 : 8;
+            octx.beginPath();
+            let started = false;
+
+            for (let px = startX; px < tankW; px += stepPx) {
+              const wx = (px / tankW) * tankWidthCm;
+              let prevDiff = null;
+              for (let py = 6; py < H - 6; py += stepPx) {
+                const wy = (py / H) * tankHeightCm;
+                const r1 = Math.hypot(wx - x1Cm, wy - y1Cm);
+                const r2 = Math.hypot(wx - x2Cm, wy - y2Cm);
+                const diff = (r1 - r2 + phaseShiftLambda) - target;
+
+                if (prevDiff !== null && prevDiff * diff <= 0) {
+                  const t = Math.abs(prevDiff) / (Math.abs(prevDiff) + Math.abs(diff) + 1e-9);
+                  const exactY = (py - stepPx) + t * stepPx;
+                  if (!started) {
+                    octx.moveTo(px, exactY);
+                    started = true;
+                  } else {
+                    octx.lineTo(px, exactY);
+                  }
+                  break;
+                }
+                prevDiff = diff;
+              }
+            }
+            octx.stroke();
+          }
+          octx.restore();
+        }
+
+        // 2. Osciladores Pontuais S1 e S2 Arrastáveis
+        if (state.mode === 'two_sources') {
+          const sources = [
+            { obj: state.s1, label: 'S₁', color: '#38bdf8' },
+            { obj: state.s2, label: 'S₂', color: '#f472b6' },
+          ];
+          sources.forEach(({ obj, label, color }) => {
+            const sx = obj.nx * tankW;
+            const sy = obj.ny * H;
+
+            octx.save();
+            octx.shadowColor = 'rgba(0,0,0,0.45)';
+            octx.shadowBlur = 6;
+            octx.beginPath();
+            octx.arc(sx, sy, 15, 0, Math.PI * 2);
+            octx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+            octx.fill();
+            octx.lineWidth = 2.5;
+            octx.strokeStyle = color;
+            octx.stroke();
+
+            octx.shadowBlur = 0;
+            octx.fillStyle = '#ffffff';
+            octx.font = '700 11px Inter, sans-serif';
+            octx.textAlign = 'center';
+            octx.textBaseline = 'middle';
+            octx.fillText(label, sx, sy);
+            octx.restore();
+          });
+        }
+
+        // 3. Sonda Verde Arrastável + Raios r1 e r2
+        if (state.showProbe) {
+          const px = state.probe.nx * tankW;
+          const py = state.probe.ny * H;
+          const sources = getEffectiveSources();
+
+          octx.save();
+          sources.forEach((src, idx) => {
+            const sx = src.nx * tankW;
+            const sy = src.ny * H;
+            octx.strokeStyle = idx === 0 ? 'rgba(56, 189, 248, 0.78)' : 'rgba(244, 114, 182, 0.78)';
+            octx.setLineDash([4, 4]);
+            octx.lineWidth = 1.6;
+            octx.beginPath();
+            octx.moveTo(sx, sy);
+            octx.lineTo(px, py);
+            octx.stroke();
+          });
+          octx.setLineDash([]);
+
+          octx.shadowColor = 'rgba(0,0,0,0.4)';
+          octx.shadowBlur = 6;
+          octx.beginPath();
+          octx.arc(px, py, 16, 0, Math.PI * 2);
+          octx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+          octx.fill();
+          octx.lineWidth = 2.5;
+          octx.strokeStyle = '#10b981';
+          octx.stroke();
+
+          octx.shadowBlur = 0;
+          octx.beginPath();
+          octx.arc(px, py, 4, 0, Math.PI * 2);
+          octx.fillStyle = '#ffffff';
+          octx.fill();
+          octx.restore();
+        }
+
+        // 4. Anteparo Lateral Direito com Franjas Luminosas e Gráfico I(y)
+        if (state.showScreen) {
+          const screenW = W - tankW;
+          const stripW = Math.max(15, screenW * 0.25);
+          const graphW = screenW - stripW;
+
+          octx.save();
+          octx.fillStyle = '#020617';
+          octx.fillRect(tankW, 0, screenW, H);
+
+          octx.strokeStyle = '#475569';
+          octx.lineWidth = 2;
+          octx.beginPath();
+          octx.moveTo(tankW, 0);
+          octx.lineTo(tankW, H);
+          octx.stroke();
+
+          let maxI = 0.015;
+          for (let y = 16; y < NY - 16; y++) {
+            if (screenIntensity[y] > maxI) maxI = screenIntensity[y];
+          }
+
+          const cellH = H / NY;
+          for (let y = 14; y < NY - 14; y++) {
+            const normI = Math.min(1, screenIntensity[y] / maxI);
+            const py = y * cellH;
+            octx.fillStyle = `rgb(${Math.round(normI * 45)}, ${Math.round(normI * 215)}, ${Math.round(normI * 255)})`;
+            octx.fillRect(tankW + 1, py, stripW - 2, Math.ceil(cellH));
+          }
+
+          octx.strokeStyle = '#38bdf8';
+          octx.fillStyle = 'rgba(56, 189, 248, 0.24)';
+          octx.lineWidth = 2;
+          octx.beginPath();
+          const baseX = tankW + stripW + 2;
+          octx.moveTo(baseX, 0);
+
+          for (let y = 14; y < NY - 14; y++) {
+            const normI = Math.min(1, screenIntensity[y] / maxI);
+            const py = (y + 0.5) * cellH;
+            const gx = baseX + normI * (graphW - 8);
+            octx.lineTo(gx, py);
+          }
+          octx.lineTo(baseX, H);
+          octx.closePath();
+          octx.fill();
+          octx.stroke();
+
+          octx.fillStyle = '#94a3b8';
+          octx.font = '700 10px Inter, sans-serif';
+          octx.fillText('I(y)', baseX + 4, 14);
+          octx.restore();
+        }
+      }
+
+      // =========================================================================
+      // 6. ATUALIZAÇÃO DA SONDA E MINI-OSCILOSCÓPIO
+      // =========================================================================
+      function updateProbeAndHUD() {
+        const lambdaCm = state.vel / state.freq;
+        document.getElementById('hudLambda').textContent = lambdaCm.toFixed(2);
+        document.getElementById('hudFreq').textContent = state.freq.toFixed(1);
+        document.getElementById('hudVel').textContent = Math.round(state.vel);
+
+        if (!state.showProbe) return;
+
+        const gx = Math.max(1, Math.min(NX - 2, Math.round(state.probe.nx * NX)));
+        const gy = Math.max(1, Math.min(NY - 2, Math.round(state.probe.ny * NY)));
+        const sampleVal = uCurr[gy * NX + gx];
+
+        state.probe.history[state.probe.histIdx] = sampleVal;
+        state.probe.histIdx = (state.probe.histIdx + 1) % state.probe.history.length;
+
+        const tankWidthCm = NX * CM_PER_CELL;
+        const tankHeightCm = NY * CM_PER_CELL;
+        const pxCm = state.probe.nx * tankWidthCm;
+        const pyCm = state.probe.ny * tankHeightCm;
+        const sources = getEffectiveSources();
+
+        if (sources.length >= 2) {
+          const r1 = Math.hypot(pxCm - sources[0].nx * tankWidthCm, pyCm - sources[0].ny * tankHeightCm);
+          const r2 = Math.hypot(pxCm - sources[1].nx * tankWidthCm, pyCm - sources[1].ny * tankHeightCm);
+          const dr = Math.abs(r1 - r2);
+          const ratio = dr / lambdaCm;
+
+          const effectiveRatio = Math.abs(((r1 - r2) / lambdaCm) + (state.phaseDeg / 360));
+          const frac = effectiveRatio % 1;
+          const distToInt = Math.min(frac, 1 - frac);
+          const distToHalf = Math.abs(frac - 0.5);
+
+          let statusText = 'Intermediária';
+          let badgeClass = 'bg-slate-700 text-slate-200';
+
+          if (distToInt < 0.14) {
+            statusText = 'Interferência Construtiva';
+            badgeClass = 'bg-emerald-500/25 text-emerald-300';
+          } else if (distToHalf < 0.14) {
+            statusText = 'Interferência Destrutiva';
+            badgeClass = 'bg-rose-500/25 text-rose-300';
+          }
+
+          document.getElementById('probeR12').textContent = `${r1.toFixed(1)} / ${r2.toFixed(1)}`;
+          document.getElementById('probeDr').textContent = `${dr.toFixed(2)} cm`;
+          document.getElementById('probeLambdaRatio').textContent = `${ratio.toFixed(2)} λ`;
+
+          const typeEl = document.getElementById('probeType');
+          typeEl.textContent = statusText;
+          typeEl.className = `text-[11px] font-bold px-2 py-0.5 rounded-full ${badgeClass}`;
+          document.getElementById('probeQuickBadge').textContent = `Sonda: ${statusText} (${ratio.toFixed(2)}λ)`;
+        } else {
+          document.getElementById('probeR12').textContent = 'Fonte Única';
+          document.getElementById('probeDr').textContent = '—';
+          document.getElementById('probeLambdaRatio').textContent = '—';
+          document.getElementById('probeType').textContent = 'Difração';
+          document.getElementById('probeQuickBadge').textContent = `Sonda: Amplitude ${Math.abs(sampleVal).toFixed(2)}`;
+        }
+
+        const sw = scopeCanvas.width;
+        const sh = scopeCanvas.height;
+        scopeCtx.clearRect(0, 0, sw, sh);
+
+        scopeCtx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        scopeCtx.lineWidth = 1;
+        scopeCtx.beginPath();
+        scopeCtx.moveTo(0, sh / 2);
+        scopeCtx.lineTo(sw, sh / 2);
+        scopeCtx.stroke();
+
+        scopeCtx.strokeStyle = '#10b981';
+        scopeCtx.lineWidth = 2;
+        scopeCtx.beginPath();
+        const len = state.probe.history.length;
+        for (let i = 0; i < len; i++) {
+          const idx = (state.probe.histIdx + i) % len;
+          const v = Math.max(-1.2, Math.min(1.2, state.probe.history[idx]));
+          const x = (i / (len - 1)) * sw;
+          const y = (sh / 2) - v * (sh * 0.36);
+          if (i === 0) scopeCtx.moveTo(x, y);
+          else scopeCtx.lineTo(x, y);
+        }
+        scopeCtx.stroke();
+      }
+
+      // =========================================================================
+      // 7. INTERAÇÃO DE TOQUE E MOUSE NO TANQUE
+      // =========================================================================
+      function getNormPos(clientX, clientY) {
+        const rect = overlayCanvas.getBoundingClientRect();
+        const tankW = state.showScreen ? rect.width - Math.min(82, rect.width * 0.16) : rect.width;
+        return {
+          nx: Math.max(0.03, Math.min(0.97, (clientX - rect.left) / tankW)),
+          ny: Math.max(0.04, Math.min(0.96, (clientY - rect.top) / rect.height)),
+          px: clientX - rect.left,
+          py: clientY - rect.top,
+          tankW,
+          H: rect.height
+        };
+      }
+
+      function applyFreeTankAction(nx, ny) {
+        const gx = Math.max(4, Math.min(NX - 5, Math.round(nx * NX)));
+        const gy = Math.max(4, Math.min(NY - 5, Math.round(ny * NY)));
+
+        if (state.freeTool === 'ripple') {
+          for (let dy = -3; dy <= 3; dy++) {
+            for (let dx = -3; dx <= 3; dx++) {
+              const dist2 = dx * dx + dy * dy;
+              if (dist2 <= 9) {
+                const idx = (gy + dy) * NX + (gx + dx);
+                if (!wallMask[idx]) {
+                  uCurr[idx] = state.amp * 2.6 * Math.exp(-dist2 * 0.25);
+                }
+              }
+            }
+          }
+        } else if (state.freeTool === 'wall') {
+          for (let dy = -2; dy <= 2; dy++) {
+            for (let dx = -2; dx <= 2; dx++) {
+              const idx = (gy + dy) * NX + (gx + dx);
+              wallMask[idx] = 1;
+              uCurr[idx] = 0;
+              uPrev[idx] = 0;
+            }
+          }
+        } else if (state.freeTool === 'erase') {
+          for (let dy = -4; dy <= 4; dy++) {
+            for (let dx = -4; dx <= 4; dx++) {
+              wallMask[(gy + dy) * NX + (gx + dx)] = 0;
+            }
+          }
+        }
+      }
+
+      function handlePointerDown(clientX, clientY) {
+        const p = getNormPos(clientX, clientY);
+        if (p.px > p.tankW) return;
+
+        if (state.showProbe) {
+          const distProbe = Math.hypot(p.px - state.probe.nx * p.tankW, p.py - state.probe.ny * p.H);
+          if (distProbe < 28) {
+            state.dragging = 'probe';
+            return;
+          }
+        }
+
+        if (state.mode === 'two_sources') {
+          const d1 = Math.hypot(p.px - state.s1.nx * p.tankW, p.py - state.s1.ny * p.H);
+          const d2 = Math.hypot(p.px - state.s2.nx * p.tankW, p.py - state.s2.ny * p.H);
+          if (d1 < 28) { state.dragging = 's1'; return; }
+          if (d2 < 28) { state.dragging = 's2'; return; }
+        }
+
+        state.dragging = 'free';
+        if (state.mode === 'free_tank') {
+          applyFreeTankAction(p.nx, p.ny);
+        } else {
+          // Toque na água cria gota suave realista
+          const gx = Math.max(5, Math.min(NX - 6, Math.round(p.nx * NX)));
+          const gy = Math.max(5, Math.min(NY - 6, Math.round(p.ny * NY)));
+          for (let dy = -2; dy <= 2; dy++) {
+            for (let dx = -2; dx <= 2; dx++) {
+              const idx = (gy + dy) * NX + (gx + dx);
+              if (!wallMask[idx]) {
+                uCurr[idx] += state.amp * 1.8 * Math.exp(-(dx * dx + dy * dy) * 0.35);
+              }
+            }
+          }
+        }
+      }
+
+      function handlePointerMove(clientX, clientY) {
+        if (!state.dragging) return;
+        const p = getNormPos(clientX, clientY);
+
+        if (state.dragging === 'probe') {
+          state.probe.nx = p.nx;
+          state.probe.ny = p.ny;
+        } else if (state.dragging === 's1') {
+          state.s1.nx = Math.min(0.85, p.nx);
+          state.s1.ny = p.ny;
+          updateSepSliderFromSources();
+        } else if (state.dragging === 's2') {
+          state.s2.nx = Math.min(0.85, p.nx);
+          state.s2.ny = p.ny;
+          updateSepSliderFromSources();
+        } else if (state.dragging === 'free' && state.mode === 'free_tank') {
+          applyFreeTankAction(p.nx, p.ny);
+        }
+      }
+
+      function updateSepSliderFromSources() {
+        const tankWidthCm = NX * CM_PER_CELL;
+        const tankHeightCm = NY * CM_PER_CELL;
+        const distCm = Math.hypot(
+          (state.s1.nx - state.s2.nx) * tankWidthCm,
+          (state.s1.ny - state.s2.ny) * tankHeightCm
+        );
+        state.sepCm = Math.max(3, Math.min(26, distCm));
+        document.getElementById('slSep').value = state.sepCm.toFixed(1);
+        document.getElementById('valSep').textContent = `${state.sepCm.toFixed(1)} cm`;
+      }
+
+      overlayCanvas.addEventListener('mousedown', (e) => handlePointerDown(e.clientX, e.clientY));
+      window.addEventListener('mousemove', (e) => handlePointerMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', () => { state.dragging = null; });
+
+      overlayCanvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 0) handlePointerDown(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+
+      overlayCanvas.addEventListener('touchmove', (e) => {
+        if (state.dragging && e.touches.length > 0) {
+          e.preventDefault();
+          handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: false });
+
+      window.addEventListener('touchend', () => { state.dragging = null; });
+
+      // =========================================================================
+      // 8. CONTROLES DA INTERFACE, MODOS E PRESETS
+      // =========================================================================
+      function setMode(newMode) {
+        state.mode = newMode;
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+          if (btn.dataset.mode === newMode) {
+            btn.classList.add('bg-cyan-600', 'text-white', 'font-bold');
+            btn.classList.remove('bg-slate-800', 'text-slate-300');
+          } else {
+            btn.classList.remove('bg-cyan-600', 'text-white', 'font-bold');
+            btn.classList.add('bg-slate-800', 'text-slate-300');
+          }
+        });
+
+        document.getElementById('ctrlSeparation').classList.toggle('hidden', newMode === 'single_slit' || newMode === 'free_tank');
+        document.getElementById('ctrlSlitWidth').classList.toggle('hidden', newMode === 'two_sources' || newMode === 'free_tank');
+        document.getElementById('ctrlPhase').classList.toggle('hidden', newMode !== 'two_sources');
+        document.getElementById('freeTankTools').classList.toggle('hidden', newMode !== 'free_tank');
+
+        const hints = {
+          double_slit: 'Arraste o sensor verde para medir interferência',
+          two_sources: 'Arraste as fontes S₁, S₂ ou o sensor verde na água',
+          single_slit: 'Ajuste a largura (a) para observar a difração',
+          free_tank: 'Toque na água ou desenhe barreiras refletoras',
+        };
+        document.getElementById('hudHint').textContent = hints[newMode];
+
+        if (newMode === 'free_tank') {
+          wallMask.fill(0);
+        } else {
+          rebuildObstacles();
+        }
+        clearWater();
+      }
+
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => setMode(btn.dataset.mode));
+      });
+
+      document.querySelectorAll('.free-tool-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.freeTool = btn.dataset.tool;
+          document.querySelectorAll('.free-tool-btn').forEach(b => {
+            b.classList.remove('bg-cyan-600', 'text-white', 'font-bold');
+            b.classList.add('bg-slate-800', 'text-slate-300');
+          });
+          btn.classList.add('bg-cyan-600', 'text-white', 'font-bold');
+          btn.classList.remove('bg-slate-800', 'text-slate-300');
+        });
+      });
+
+      document.getElementById('slFreq').addEventListener('input', (e) => {
+        state.freq = parseFloat(e.target.value);
+        document.getElementById('valFreq').textContent = `${state.freq.toFixed(1)} Hz`;
+      });
+
+      document.getElementById('slVel').addEventListener('input', (e) => {
+        state.vel = parseFloat(e.target.value);
+        document.getElementById('valVel').textContent = `${Math.round(state.vel)} cm/s`;
+      });
+
+      document.getElementById('slAmp').addEventListener('input', (e) => {
+        state.amp = parseFloat(e.target.value);
+        document.getElementById('valAmp').textContent = state.amp.toFixed(2);
+      });
+
+      document.getElementById('slSep').addEventListener('input', (e) => {
+        state.sepCm = parseFloat(e.target.value);
+        document.getElementById('valSep').textContent = `${state.sepCm.toFixed(1)} cm`;
+        if (state.mode === 'two_sources') {
+          syncTwoSourcesFromSeparation();
+        } else {
+          rebuildObstacles();
+        }
+      });
+
+      document.getElementById('slSlitW').addEventListener('input', (e) => {
+        state.slitWidthCm = parseFloat(e.target.value);
+        document.getElementById('valSlitW').textContent = `${state.slitWidthCm.toFixed(1)} cm`;
+        rebuildObstacles();
+      });
+
+      document.getElementById('slPhase').addEventListener('input', (e) => {
+        state.phaseDeg = parseInt(e.target.value, 10);
+        document.getElementById('valPhase').textContent = `${state.phaseDeg}°`;
+      });
+
+      document.getElementById('btnPause').addEventListener('click', () => {
+        state.paused = !state.paused;
+        document.getElementById('pauseLabel').textContent = state.paused ? 'Continuar' : 'Pausar';
+      });
+
+      document.getElementById('btnStep').addEventListener('click', () => {
+        state.paused = true;
+        document.getElementById('pauseLabel').textContent = 'Continuar';
+        stepWavePhysics();
+        stepWavePhysics();
+        updateProbeAndHUD();
+      });
+
+      document.getElementById('btnCalm').addEventListener('click', clearWater);
+      document.getElementById('btnResetParams').addEventListener('click', () => applyPreset('young'));
+
+      // Modos visuais da água
+      document.querySelectorAll('.palette-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.palette = btn.dataset.palette;
+          document.querySelectorAll('.palette-btn').forEach(b => {
+            b.classList.remove('bg-cyan-600', 'text-white', 'font-bold', 'border-cyan-400/50');
+            b.classList.add('bg-slate-800', 'text-slate-300', 'border-slate-700');
+          });
+          btn.classList.add('bg-cyan-600', 'text-white', 'font-bold', 'border-cyan-400/50');
+          btn.classList.remove('bg-slate-800', 'text-slate-300', 'border-slate-700');
+        });
+      });
+
+      document.getElementById('chkNodal').addEventListener('change', (e) => state.showNodal = e.target.checked);
+      document.getElementById('chkScreen').addEventListener('change', (e) => state.showScreen = e.target.checked);
+      document.getElementById('chkProbe').addEventListener('change', (e) => {
+        state.showProbe = e.target.checked;
+        document.getElementById('probeCard').classList.toggle('hidden', !state.showProbe);
+        document.getElementById('probeQuickBadge').classList.toggle('hidden', !state.showProbe);
+      });
+
+      function applyPreset(name) {
+        const presets = {
+          young: { mode: 'double_slit', freq: 6.0, vel: 24, amp: 1.0, sep: 12.0, slitW: 2.4, phase: 0, nodal: false, screen: true },
+          out_phase: { mode: 'two_sources', freq: 5.5, vel: 22, amp: 1.0, sep: 13.0, slitW: 2.4, phase: 180, nodal: true, screen: true },
+          diffraction: { mode: 'single_slit', freq: 6.5, vel: 24, amp: 1.2, sep: 12.0, slitW: 1.6, phase: 0, nodal: false, screen: true },
+          high_freq: { mode: 'double_slit', freq: 10.5, vel: 22, amp: 1.1, sep: 14.0, slitW: 2.0, phase: 0, nodal: false, screen: true },
+        };
+        const p = presets[name];
+        if (!p) return;
+
+        state.freq = p.freq;
+        state.vel = p.vel;
+        state.amp = p.amp;
+        state.sepCm = p.sep;
+        state.slitWidthCm = p.slitW;
+        state.phaseDeg = p.phase;
+        state.showNodal = p.nodal;
+        state.showScreen = p.screen;
+
+        document.getElementById('slFreq').value = p.freq;
+        document.getElementById('valFreq').textContent = `${p.freq.toFixed(1)} Hz`;
+        document.getElementById('slVel').value = p.vel;
+        document.getElementById('valVel').textContent = `${p.vel} cm/s`;
+        document.getElementById('slAmp').value = p.amp;
+        document.getElementById('valAmp').textContent = p.amp.toFixed(2);
+        document.getElementById('slSep').value = p.sep;
+        document.getElementById('valSep').textContent = `${p.sep.toFixed(1)} cm`;
+        document.getElementById('slSlitW').value = p.slitW;
+        document.getElementById('valSlitW').textContent = `${p.slitW.toFixed(1)} cm`;
+        document.getElementById('slPhase').value = p.phase;
+        document.getElementById('valPhase').textContent = `${p.phase}°`;
+        document.getElementById('chkNodal').checked = p.nodal;
+        document.getElementById('chkScreen').checked = p.screen;
+
+        if (p.mode === 'two_sources') {
+          state.s1 = { nx: 0.28, ny: 0.33 };
+          state.s2 = { nx: 0.28, ny: 0.67 };
+          syncTwoSourcesFromSeparation();
+        }
+
+        setMode(p.mode);
+      }
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+      });
+
+      // Abas Mobile
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const tabSecs = document.querySelectorAll('.tab-section');
+      tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          tabBtns.forEach(b => {
+            b.classList.remove('border-cyan-500', 'text-cyan-400');
+            b.classList.add('border-transparent', 'text-slate-400');
+          });
+          btn.classList.add('border-cyan-500', 'text-cyan-400');
+          btn.classList.remove('border-transparent', 'text-slate-400');
+
+          tabSecs.forEach(sec => {
+            sec.classList.toggle('hidden', sec.id !== `sec-${target}`);
+          });
+        });
+      });
+
+      // Tema Claro / Escuro (Modo Projetor)
+      document.getElementById('btnTheme').addEventListener('click', () => {
+        state.darkTheme = !state.darkTheme;
+        const html = document.documentElement;
+        const header = document.getElementById('topHeader');
+        const iconSun = document.getElementById('iconSun');
+        const iconMoon = document.getElementById('iconMoon');
+
+        if (state.darkTheme) {
+          html.classList.add('dark');
+          header.className = 'h-12 shrink-0 px-3 sm:px-4 border-b border-slate-800 bg-slate-900/95 flex items-center justify-between gap-2 z-20';
+          iconSun.classList.remove('hidden');
+          iconMoon.classList.add('hidden');
+        } else {
+          html.classList.remove('dark');
+          header.className = 'h-12 shrink-0 px-3 sm:px-4 border-b border-slate-300 bg-white text-slate-900 flex items-center justify-between gap-2 z-20';
+          iconSun.classList.add('hidden');
+          iconMoon.classList.remove('hidden');
+        }
+      });
+
+      // Modal de Fórmulas
+      const modal = document.getElementById('modalFormulas');
+      document.getElementById('btnFormulas').addEventListener('click', () => {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+      document.getElementById('btnCloseModal').addEventListener('click', () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
+      });
+
+      // Atalho Espaço para Pausar/Continuar
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT') {
+          e.preventDefault();
+          state.paused = !state.paused;
+          document.getElementById('pauseLabel').textContent = state.paused ? 'Continuar' : 'Pausar';
+        }
+      });
+
+      // =========================================================================
+      // 9. DIMENSIONAMENTO RETINA/HIDPI E LOOP PRINCIPAL
+      // =========================================================================
+      function resizeCanvases() {
+        const vp = document.getElementById('tankViewport');
+        const rect = vp.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        glCanvas.width = Math.max(100, Math.floor(rect.width * dpr));
+        glCanvas.height = Math.max(100, Math.floor(rect.height * dpr));
+
+        overlayCanvas.width = Math.max(100, Math.floor(rect.width * dpr));
+        overlayCanvas.height = Math.max(100, Math.floor(rect.height * dpr));
+        octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const scRect = scopeCanvas.getBoundingClientRect();
+        if (scRect.width > 0) {
+          scopeCanvas.width = Math.floor(scRect.width * dpr);
+          scopeCanvas.height = Math.floor(scRect.height * dpr);
+        }
+      }
+
+      function mainLoop() {
+        if (!state.paused) {
+          for (let s = 0; s < 3; s++) {
+            stepWavePhysics();
+          }
+        }
+
+        const rect = overlayCanvas.getBoundingClientRect();
+        const W = rect.width;
+        const H = rect.height;
+        const tankW = state.showScreen ? W - Math.min(82, W * 0.16) : W;
+        const tankRatio = tankW / Math.max(1, W);
+
+        if (useWebGL) {
+          renderWaterGPU(W, H, tankRatio);
+        } else {
+          octx.clearRect(0, 0, W, H);
+          renderWaterFallback2D(tankW, H);
+        }
+
+        renderVectorOverlays(W, H, tankW);
+        updateProbeAndHUD();
+
+        requestAnimationFrame(mainLoop);
+      }
+
+      window.addEventListener('resize', resizeCanvases);
+      window.onload = () => {
+        resizeCanvases();
+        applyPreset('young');
+        requestAnimationFrame(mainLoop);
+      };
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Laboratório de Hidrostática — Empuxo & Princípio de Arquimedes</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      user-select: none;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #334155;
+      outline: none;
+      cursor: pointer;
+    }
+
+    html:not(.dark) input[type="range"] {
+      background: #cbd5e1;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      background: #06b6d4;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover,
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.15);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      background: #06b6d4;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 flex flex-col font-sans transition-colors duration-200">
+
+  <!-- CABEÇALHO SUPERIOR -->
+  <header id="topHeader" class="h-12 shrink-0 px-3 sm:px-4 border-b border-slate-800 bg-slate-900/95 flex items-center justify-between gap-2 z-20">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500 via-sky-600 to-indigo-600 flex items-center justify-center text-white font-bold shadow-md shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 15c2.5-2 5-2 7.5 0s5 2 7.5 0 3-2 3-2M12 3v9m0 0l-3-3m3 3l3-3M5 21h14" />
+        </svg>
+      </div>
+      <div class="truncate">
+        <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">Empuxo & Arquimedes <span class="hidden md:inline text-cyan-400 font-semibold">• Hidrostática • Flutuabilidade e Peso Aparente</span></h1>
+      </div>
+    </div>
+
+    <!-- 4 Botões do Cabeçalho -->
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <button id="btnExplain" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+        <span>Explicação</span>
+      </button>
+
+      <button id="btnFormulas" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+        </svg>
+        <span class="hidden sm:inline">Fórmulas</span>
+      </button>
+
+      <button id="btnTheme" title="Alternar Tema Escuro / Claro (Projetor)" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition active:scale-95" aria-label="Tema">
+        <svg id="iconSun" class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+        <svg id="iconMoon" class="w-4 h-4 hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+        </svg>
+      </button>
+
+      <button id="btnReset" title="Resetar Simulação" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 text-xs font-semibold border border-slate-700 transition">
+        Resetar
+      </button>
+    </div>
+  </header>
+
+  <!-- ÁREA PRINCIPAL -->
+  <main class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+
+    <!-- COLUNA DO CANVAS (TANQUE GRADUADO & DINAMÔMETRO) -->
+    <section id="canvasContainer" class="relative w-full h-[54%] lg:h-full lg:w-[64%] xl:w-[66%] bg-slate-950 overflow-hidden shrink-0 border-b lg:border-b-0 lg:border-r border-slate-800">
+      <canvas id="simCanvas"></canvas>
+
+      <!-- HUD Superior Esquerdo: Status e Forças -->
+      <div id="hudLeft" class="absolute top-2.5 left-2.5 pointer-events-none bg-slate-900/85 backdrop-blur-md border border-slate-700/75 rounded-xl px-2.5 py-2 text-[11px] sm:text-xs font-mono shadow-lg space-y-0.5 max-w-[54%]">
+        <div id="hudStatus" class="font-sans font-bold text-emerald-400 truncate">● Flutuando em Equilíbrio</div>
+        <div class="text-rose-300">Peso (P): <span id="hudP" class="font-bold">45.13 N</span></div>
+        <div class="text-cyan-300">Empuxo (E): <span id="hudE" class="font-bold">45.13 N</span></div>
+        <div class="text-emerald-300">P. Aparente: <span id="hudPap" class="font-bold">0.00 N</span></div>
+      </div>
+
+      <!-- HUD Superior Direito: Volumes e Nível -->
+      <div id="hudRight" class="absolute top-2.5 right-2.5 pointer-events-none bg-slate-900/85 backdrop-blur-md border border-slate-700/75 rounded-xl px-2.5 py-2 text-[11px] sm:text-xs font-mono shadow-lg text-right space-y-0.5 max-w-[44%]">
+        <div class="font-sans font-bold text-sky-300 truncate">Nível: <span id="hudLevel" class="font-mono">24.60 L</span></div>
+        <div class="text-slate-300">V_sub: <span id="hudVsub" class="text-amber-300 font-bold">4.60 L (92%)</span></div>
+        <div class="text-slate-300">ΔV Desloc.: <span id="hudDeltaV" class="text-cyan-300 font-bold">+4.60 L</span></div>
+        <div class="text-[10px] font-sans text-slate-400 pt-0.5">Arraste o bloco para testar</div>
+      </div>
+
+      <!-- Barra Inferior de Presets Rápidos (1 clique) -->
+      <div class="absolute bottom-2 left-2.5 right-2.5 flex items-center gap-1.5 overflow-x-auto custom-scroll pb-0.5 z-10">
+        <button data-preset="iceberg" class="preset-btn shrink-0 px-2.5 py-1.5 rounded-xl bg-slate-900/90 hover:bg-cyan-950/90 active:scale-95 backdrop-blur-md border border-cyan-500/40 text-cyan-200 text-[11px] sm:text-xs font-semibold shadow-lg transition">
+          🧊 Gelo na Água (92%)
+        </button>
+        <button data-preset="iron_mercury" class="preset-btn shrink-0 px-2.5 py-1.5 rounded-xl bg-slate-900/90 hover:bg-indigo-950/90 active:scale-95 backdrop-blur-md border border-indigo-500/40 text-indigo-200 text-[11px] sm:text-xs font-semibold shadow-lg transition">
+          ⚙️ Ferro no Mercúrio
+        </button>
+        <button data-preset="dynamometer" class="preset-btn shrink-0 px-2.5 py-1.5 rounded-xl bg-slate-900/90 hover:bg-emerald-950/90 active:scale-95 backdrop-blur-md border border-emerald-500/40 text-emerald-200 text-[11px] sm:text-xs font-semibold shadow-lg transition">
+          ⚖️ Dinamômetro (P. Aparente)
+        </button>
+        <button data-preset="submarine" class="preset-btn shrink-0 px-2.5 py-1.5 rounded-xl bg-slate-900/90 hover:bg-amber-950/90 active:scale-95 backdrop-blur-md border border-amber-500/40 text-amber-200 text-[11px] sm:text-xs font-semibold shadow-lg transition">
+          🚤 Submarino (Equilíbrio)
+        </button>
+        <button data-preset="wood_oil" class="preset-btn shrink-0 px-2.5 py-1.5 rounded-xl bg-slate-900/90 hover:bg-orange-950/90 active:scale-95 backdrop-blur-md border border-orange-500/40 text-orange-200 text-[11px] sm:text-xs font-semibold shadow-lg transition">
+          🪵 Madeira no Óleo
+        </button>
+      </div>
+    </section>
+
+    <!-- COLUNA DE CONTROLES (MOBILE: ABAS | PC: PAINEL LATERAL) -->
+    <aside id="controlPanel" class="flex-1 lg:h-full lg:w-[36%] xl:w-[34%] bg-slate-900 flex flex-col min-h-0 overflow-hidden">
+
+      <!-- ABAS MOBILE -->
+      <nav id="mobileTabs" class="lg:hidden grid grid-cols-3 border-b border-slate-800 bg-slate-950/60 shrink-0 text-xs font-semibold">
+        <button data-tab="bloco" class="tab-btn py-2.5 text-center border-b-2 border-cyan-500 text-cyan-400">Bloco</button>
+        <button data-tab="liquido" class="tab-btn py-2.5 text-center border-b-2 border-transparent text-slate-400">Líquido & g</button>
+        <button data-tab="ferramentas" class="tab-btn py-2.5 text-center border-b-2 border-transparent text-slate-400">Ferramentas</button>
+      </nav>
+
+      <!-- CONTEÚDO ROLÁVEL -->
+      <div class="flex-1 overflow-y-auto custom-scroll p-3 sm:p-4 space-y-3.5">
+
+        <!-- SEÇÃO 1: CONTROLES DO BLOCO -->
+        <div id="sec-bloco" class="tab-section space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">1. Propriedades do Bloco</h2>
+            <span id="badgeMass" class="text-xs font-mono font-bold text-slate-300">Massa: 4.60 kg</span>
+          </div>
+
+          <!-- Botões Rápidos de Material -->
+          <div class="grid grid-cols-3 gap-1.5 text-xs">
+            <button data-mat="wood" class="mat-btn p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition">
+              <div class="font-bold text-amber-300 truncate">🪵 Madeira</div>
+              <div class="text-[10px] font-mono text-slate-400">0,60 g/cm³</div>
+            </button>
+            <button data-mat="ice" class="mat-btn p-2 rounded-xl bg-cyan-600 text-white border border-cyan-400/60 text-left transition">
+              <div class="font-bold truncate">🧊 Gelo</div>
+              <div class="text-[10px] font-mono text-cyan-100">0,92 g/cm³</div>
+            </button>
+            <button data-mat="sub" class="mat-btn p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition">
+              <div class="font-bold text-yellow-300 truncate">🚤 Submarino</div>
+              <div class="text-[10px] font-mono text-slate-400">1,00 g/cm³</div>
+            </button>
+            <button data-mat="aluminum" class="mat-btn p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition">
+              <div class="font-bold text-slate-200 truncate">🔩 Alumínio</div>
+              <div class="text-[10px] font-mono text-slate-400">2,70 g/cm³</div>
+            </button>
+            <button data-mat="iron" class="mat-btn p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition">
+              <div class="font-bold text-slate-300 truncate">⚙️ Ferro</div>
+              <div class="text-[10px] font-mono text-slate-400">7,87 g/cm³</div>
+            </button>
+            <button data-mat="gold" class="mat-btn p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition">
+              <div class="font-bold text-amber-400 truncate">🪙 Ouro</div>
+              <div class="text-[10px] font-mono text-slate-400">19,30 g/cm³</div>
+            </button>
+          </div>
+
+          <!-- Slider Densidade do Bloco -->
+          <div class="p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/60 space-y-1">
+            <div class="flex justify-between items-center text-xs">
+              <label for="slObjRho" class="font-semibold text-slate-200">Densidade do Bloco (ρ_obj)</label>
+              <span id="valObjRho" class="font-mono font-bold text-amber-300">0.92 g/cm³</span>
+            </div>
+            <input id="slObjRho" type="range" min="0.20" max="20.00" step="0.02" value="0.92" />
+          </div>
+
+          <!-- Slider Volume do Bloco -->
+          <div class="p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/60 space-y-1">
+            <div class="flex justify-between items-center text-xs">
+              <label for="slObjVol" class="font-semibold text-slate-200">Volume do Bloco (V_total)</label>
+              <span id="valObjVol" class="font-mono font-bold text-cyan-300">5.0 L</span>
+            </div>
+            <input id="slObjVol" type="range" min="1.0" max="10.0" step="0.2" value="5.0" />
+          </div>
+        </div>
+
+        <!-- SEÇÃO 2: LÍQUIDO E GRAVIDADE -->
+        <div id="sec-liquido" class="tab-section hidden lg:block space-y-2.5 pt-1 lg:border-t lg:border-slate-800">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">2. Líquido & Gravidade</h2>
+
+          <!-- Botões Rápidos de Fluido -->
+          <div class="grid grid-cols-3 gap-1.5 text-xs">
+            <button data-fluid="gasoline" class="fluid-btn p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition">
+              <div class="font-bold text-rose-300 truncate">⛽ Gasolina</div>
+              <div class="text-[10px] font-mono text-slate-400">0,72 g/cm³</div>
+            </button>
+            <button data-fluid="oil" class="fluid-btn p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition">
+              <div class="font-bold text-yellow-300 truncate">🌻 Óleo</div>
+              <div class="text-[10px] font-mono text-slate-400">0,85 g/cm³</div>
+            </button>
+            <button data-fluid="water" class="fluid-btn p-2 rounded-xl bg-cyan-600 text-white border border-cyan-400/60 text-left transition">
+              <div class="font-bold truncate">💧 Água</div>
+              <div class="text-[10px] font-mono text-cyan-100">1,00 g/cm³</div>
+            </button>
+            <button data-fluid="seawater" class="fluid-btn p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition">
+              <div class="font-bold text-teal-300 truncate">🌊 Água Mar</div>
+              <div class="text-[10px] font-mono text-slate-400">1,03 g/cm³</div>
+            </button>
+            <button data-fluid="glycerin" class="fluid-btn p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition">
+              <div class="font-bold text-purple-300 truncate">🧪 Glicerina</div>
+              <div class="text-[10px] font-mono text-slate-400">1,26 g/cm³</div>
+            </button>
+            <button data-fluid="mercury" class="fluid-btn p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition">
+              <div class="font-bold text-slate-200 truncate">☿ Mercúrio</div>
+              <div class="text-[10px] font-mono text-slate-400">13,60 g/cm³</div>
+            </button>
+          </div>
+
+          <!-- Slider Densidade do Líquido -->
+          <div class="p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/60 space-y-1">
+            <div class="flex justify-between items-center text-xs">
+              <label for="slLiqRho" class="font-semibold text-slate-200">Densidade do Líquido (ρ_liq)</label>
+              <span id="valLiqRho" class="font-mono font-bold text-cyan-300">1.00 g/cm³</span>
+            </div>
+            <input id="slLiqRho" type="range" min="0.50" max="14.00" step="0.01" value="1.00" />
+          </div>
+
+          <!-- Gravidade -->
+          <div class="p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/60 space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <label for="slGrav" class="font-semibold text-slate-200">Gravidade (g)</label>
+              <span id="valGrav" class="font-mono font-bold text-emerald-300">9.81 m/s²</span>
+            </div>
+            <input id="slGrav" type="range" min="1.0" max="26.0" step="0.01" value="9.81" />
+            <div class="grid grid-cols-4 gap-1 text-[11px] font-semibold">
+              <button data-g="1.62" class="grav-btn py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-300">🌕 Lua</button>
+              <button data-g="3.72" class="grav-btn py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-300">🔴 Marte</button>
+              <button data-g="9.81" class="grav-btn py-1.5 rounded-lg bg-emerald-600 text-white border border-emerald-400/50">🌍 Terra</button>
+              <button data-g="24.79" class="grav-btn py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 border border-slate-700 text-slate-300">🟠 Júpiter</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SEÇÃO 3: FERRAMENTAS VISUAIS & DINAMÔMETRO -->
+        <div id="sec-ferramentas" class="tab-section hidden lg:block space-y-2.5 pt-1 lg:border-t lg:border-slate-800">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">3. Dinamômetro & Vetores</h2>
+
+          <!-- Interruptor Modo Dinamômetro -->
+          <div class="p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-500/35 space-y-2">
+            <label class="flex items-center justify-between cursor-pointer text-xs">
+              <div>
+                <div class="font-bold text-emerald-300">⚖️ Modo Dinamômetro (Peso Aparente)</div>
+                <div class="text-[11px] text-slate-400">Suspende o bloco por mola graduada</div>
+              </div>
+              <input id="chkDyno" type="checkbox" class="w-4 h-4 accent-emerald-500" />
+            </label>
+
+            <!-- Controle de altura do guincho (visível quando Dinamômetro está ativo) -->
+            <div id="hoistControl" class="hidden pt-1 border-t border-emerald-500/20 space-y-1">
+              <div class="flex justify-between items-center text-[11px]">
+                <label for="slHoist" class="font-semibold text-emerald-200">Altura do Guincho (Subir / Mergulhar)</label>
+                <span id="valHoist" class="font-mono font-bold text-emerald-300">50%</span>
+              </div>
+              <input id="slHoist" type="range" min="5" max="95" step="1" value="50" />
+            </div>
+          </div>
+
+          <!-- Interruptores Visuais -->
+          <div class="grid grid-cols-1 gap-1.5 text-xs">
+            <label class="flex items-center justify-between p-2 rounded-xl bg-slate-800/60 border border-slate-700/60 cursor-pointer">
+              <span class="font-medium text-slate-200">Vetores de Força (P, E, N / T)</span>
+              <input id="chkVectors" type="checkbox" checked class="w-4 h-4 accent-cyan-500" />
+            </label>
+
+            <label class="flex items-center justify-between p-2 rounded-xl bg-slate-800/60 border border-slate-700/60 cursor-pointer">
+              <span class="font-medium text-slate-200">Cota de Volume Deslocado (ΔV = V_sub)</span>
+              <input id="chkDeltaV" type="checkbox" checked class="w-4 h-4 accent-cyan-500" />
+            </label>
+
+            <label class="flex items-center justify-between p-2 rounded-xl bg-slate-800/60 border border-slate-700/60 cursor-pointer">
+              <span class="font-medium text-slate-200">Câmera Lenta (0.25×)</span>
+              <input id="chkSlowMo" type="checkbox" class="w-4 h-4 accent-amber-500" />
+            </label>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+  </main>
+
+  <!-- MODAL 1: EXPLICAÇÃO DIDÁTICA (PARA APRESENTAÇÃO ESCOLAR) -->
+  <div id="modalExplain" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-sm">
+    <div class="bg-slate-900 text-slate-100 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[88dvh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 sm:px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="text-base sm:text-lg font-bold text-emerald-400">O que é o Empuxo e o Princípio de Arquimedes?</h3>
+        <button id="btnCloseExplain" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-6 overflow-y-auto custom-scroll space-y-4 text-xs sm:text-sm leading-relaxed text-slate-300">
+        <div class="p-3.5 rounded-xl bg-slate-800/70 border border-cyan-500/30 space-y-1.5">
+          <h4 class="font-bold text-cyan-400">1. O Enunciado de Arquimedes</h4>
+          <p>“Todo corpo total ou parcialmente imerso em um fluido recebe uma força vertical para cima chamada <strong>Empuxo (E)</strong>, cuja intensidade é igual ao <strong>peso do volume de líquido deslocado</strong> pelo corpo.”</p>
+          <p class="text-xs text-slate-400">Note no tanque: o nível começa em <strong>20,0 L</strong>. Se um bloco mergulha <strong>5,0 L</strong>, o nível sobe exatamente para <strong>25,0 L</strong> (ΔV = 5,0 L).</p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-800/70 border border-amber-500/30 space-y-1.5">
+          <h4 class="font-bold text-amber-400">2. Flutua, Afunda ou Fica Parado no Meio?</h4>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>ρ_bloco &lt; ρ_líquido (Flutua):</strong> O bloco sobe até que o peso do líquido deslocado pela parte submersa iguale seu peso total (ex.: Gelo em água fica 92% submerso).</li>
+            <li><strong>ρ_bloco = ρ_líquido (Equilíbrio Indiferente):</strong> Peso e Empuxo se anulam totalmente submersos; o bloco fica parado em qualquer profundidade (princípio dos <strong>submarinos</strong>).</li>
+            <li><strong>ρ_bloco &gt; ρ_líquido (Afunda):</strong> Mesmo 100% submerso, o Empuxo é menor que o Peso, então ele desce até tocar o fundo (onde surge a força Normal).</li>
+          </ul>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-800/70 border border-emerald-500/30 space-y-1.5">
+          <h4 class="font-bold text-emerald-400">3. Peso Aparente no Dinamômetro</h4>
+          <p>Quando você entra na piscina, sente seu corpo mais leve. O dinamômetro mede essa tração reduzida chamada <strong>Peso Aparente (P_ap = P − E)</strong>. O bloco não perdeu massa, apenas ganhou a ajuda do Empuxo para cima!</p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-indigo-950/60 border border-indigo-500/40 space-y-1.5">
+          <h4 class="font-bold text-indigo-300">🎤 Roteiro Rápido para Sua Apresentação</h4>
+          <p class="text-xs">1. Clique em <strong>"Ferro no Mercúrio"</strong> para provar que até um bloco maciço de ferro flutua se o líquido for mais denso.<br/>
+          2. Clique em <strong>"Dinamômetro"</strong> e arraste o bloco para fora e para dentro da água mostrando o Peso Aparente cair na balança.<br/>
+          3. Clique em <strong>"Submarino"</strong> e arraste o bloco pelo tanque para mostrar o equilíbrio em qualquer profundidade.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: FÓRMULAS COM CÁLCULO AO VIVO -->
+  <div id="modalFormulas" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-sm">
+    <div class="bg-slate-900 text-slate-100 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[88dvh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 sm:px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="text-base sm:text-lg font-bold text-cyan-400">Fórmulas de Hidrostática — Valores ao Vivo</h3>
+        <button id="btnCloseFormulas" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-6 overflow-y-auto custom-scroll space-y-4 text-xs sm:text-sm leading-relaxed text-slate-300">
+        <div class="p-3.5 rounded-xl bg-slate-800/70 border border-cyan-500/30 space-y-1.5">
+          <h4 class="font-bold text-cyan-400">1. Força de Empuxo (Princípio de Arquimedes)</h4>
+          <div id="liveFormulaE" class="font-mono bg-slate-950/70 p-2.5 rounded-lg text-cyan-200 text-xs">
+            E = ρ_liq · V_sub · g = 1000 · 0.00460 · 9.81 = 45.13 N
+          </div>
+          <p class="text-xs text-slate-400">Onde 1 g/cm³ = 1000 kg/m³ e 1 L = 0,001 m³.</p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-800/70 border border-rose-500/30 space-y-1.5">
+          <h4 class="font-bold text-rose-400">2. Força Peso do Bloco</h4>
+          <div id="liveFormulaP" class="font-mono bg-slate-950/70 p-2.5 rounded-lg text-rose-200 text-xs">
+            P = m · g = (ρ_obj · V_total) · g = 4.60 · 9.81 = 45.13 N
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-800/70 border border-emerald-500/30 space-y-1.5">
+          <h4 class="font-bold text-emerald-400">3. Peso Aparente (Leitura do Dinamômetro)</h4>
+          <div id="liveFormulaPap" class="font-mono bg-slate-950/70 p-2.5 rounded-lg text-emerald-200 text-xs">
+            P_ap = P − E = 45.13 − 45.13 = 0.00 N
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-800/70 border border-amber-500/30 space-y-1.5">
+          <h4 class="font-bold text-amber-400">4. Fração Submersa em Equilíbrio (quando ρ_obj ≤ ρ_liq)</h4>
+          <div id="liveFormulaFrac" class="font-mono bg-slate-950/70 p-2.5 rounded-lg text-amber-200 text-xs">
+            V_sub / V_total = ρ_obj / ρ_liq = 0.92 / 1.00 = 92.0%
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // =========================================================================
+      // 1. CONSTANTES DO TANQUE E BANCO DE MATERIAIS / FLUIDOS
+      // =========================================================================
+      // Dimensões físicas do tanque graduado:
+      // Área transversal A_tank = 10 dm² (ex: 31,6 cm x 31,6 cm) -> 1 dm de altura = 10 Litros!
+      // Altura total visível do tanque: 3,5 dm = 35,0 Litros.
+      // Nível inicial do líquido sem bloco: h0 = 2,0 dm = 20,0 Litros.
+      const TANK_AREA_DM2 = 10.0;
+      const TANK_MAX_L = 35.0;
+      const TANK_MAX_DM = TANK_MAX_L / TANK_AREA_DM2; // 3.5 dm
+      const BASE_WATER_L = 20.0;
+      const BASE_WATER_DM = BASE_WATER_L / TANK_AREA_DM2; // 2.0 dm
+
+      const MATERIALS = {
+        wood:     { name: 'Madeira',   rho: 0.60, c1: '#b45309', c2: '#78350f', grain: true },
+        ice:      { name: 'Gelo',      rho: 0.92, c1: '#bae6fd', c2: '#38bdf8', ice: true },
+        sub:      { name: 'Submarino', rho: 1.00, c1: '#facc15', c2: '#ca8a04', sub: true },
+        aluminum: { name: 'Alumínio',  rho: 2.70, c1: '#e2e8f0', c2: '#94a3b8', metal: true },
+        iron:     { name: 'Ferro',     rho: 7.87, c1: '#64748b', c2: '#334155', metal: true },
+        gold:     { name: 'Ouro',      rho: 19.30, c1: '#fde047', c2: '#d97706', metal: true },
+        custom:   { name: 'Personalizado', rho: 1.50, c1: '#a78bfa', c2: '#6d28d9', metal: false },
+      };
+
+      const FLUIDS = {
+        gasoline: { name: 'Gasolina',    rho: 0.72, top: 'rgba(244, 63, 94, 0.36)',  bot: 'rgba(190, 18, 60, 0.62)',  surf: '#fb7185' },
+        oil:      { name: 'Óleo',        rho: 0.85, top: 'rgba(250, 204, 21, 0.40)', bot: 'rgba(202, 138, 4, 0.68)',  surf: '#fde047' },
+        water:    { name: 'Água',        rho: 1.00, top: 'rgba(14, 165, 233, 0.42)', bot: 'rgba(3, 105, 161, 0.74)',  surf: '#38bdf8' },
+        seawater: { name: 'Água do Mar', rho: 1.03, top: 'rgba(20, 184, 166, 0.45)', bot: 'rgba(15, 118, 110, 0.76)', surf: '#2dd4bf' },
+        glycerin: { name: 'Glicerina',   rho: 1.26, top: 'rgba(168, 85, 247, 0.42)', bot: 'rgba(107, 33, 168, 0.72)', surf: '#c084fc' },
+        mercury:  { name: 'Mercúrio',    rho: 13.60,top: 'rgba(203, 213, 225, 0.85)',bot: 'rgba(100, 116, 139, 0.96)',surf: '#f8fafc' },
+      };
+
+      const state = {
+        matKey: 'ice',
+        objRho: 0.92,     // g/cm³ (= kg/L)
+        objVolL: 5.0,     // Litros (= dm³)
+
+        fluidKey: 'water',
+        liqRho: 1.00,     // g/cm³ (= kg/L)
+        g: 9.81,          // m/s²
+
+        // Posição e velocidade vertical do fundo do bloco (em dm a partir do fundo do tanque)
+        blockBottomDm: 1.54,
+        blockVy: 0,       // dm/s
+
+        // Modo Dinamômetro
+        dynoMode: false,
+        hoistPct: 50,     // 5% (topo no ar) a 95% (fundo do tanque)
+
+        // Ferramentas visuais
+        showVectors: true,
+        showDeltaV: true,
+        slowMo: false,
+        darkTheme: true,
+
+        // Interação e efeitos
+        dragging: false,
+        dragOffsetDm: 0,
+        wavePhase: 0,
+        waveAmp: 0,
+        bubbles: [],
+      };
+
+      // =========================================================================
+      // 2. GEOMETRIA DO BLOCO E NÍVEL EXATO DO LÍQUIDO (ARQUIMEDES)
+      // =========================================================================
+      // Calcula lado do cubo equivalente em dm (V = L³ -> L = cbrt(V))
+      function getBlockDimensionsDm() {
+        const side = Math.cbrt(state.objVolL); // em dm (1 L = 1 dm³)
+        return {
+          widthDm: side,
+          heightDm: side,
+          areaDm2: side * side,
+        };
+      }
+
+      // Resolve exatamente a equação de conservação de volume do líquido:
+      // Volume total abaixo da superfície h_w = V_liquido_base + V_submerso(h_w)
+      // Como V_submerso = A_bloco * clamp(h_w - y_bottom, 0, H_bloco):
+      function computeHydrostatics() {
+        const { heightDm, areaDm2 } = getBlockDimensionsDm();
+        const yBot = state.blockBottomDm;
+        const yTop = yBot + heightDm;
+
+        let hWaterDm = BASE_WATER_DM;
+
+        if (yBot >= BASE_WATER_DM) {
+          // Bloco totalmente acima da água
+          hWaterDm = BASE_WATER_DM;
+        } else {
+          // Testa caso 1: Bloco totalmente submerso (h_w >= yTop)
+          // h_w * A_tank = V_base + V_bloco
+          const hFullSub = (BASE_WATER_L + state.objVolL) / TANK_AREA_DM2;
+          if (hFullSub >= yTop) {
+            hWaterDm = hFullSub;
+          } else {
+            // Caso 2: Bloco parcialmente submerso (yBot < h_w < yTop)
+            // h_w * A_tank = V_base + A_bloco * (h_w - yBot)
+            // h_w * (A_tank - A_bloco) = V_base - A_bloco * yBot
+            const denom = TANK_AREA_DM2 - areaDm2;
+            hWaterDm = (BASE_WATER_L - areaDm2 * yBot) / denom;
+          }
+        }
+
+        const submergedHeightDm = Math.max(0, Math.min(heightDm, hWaterDm - yBot));
+        const vSubL = submergedHeightDm * areaDm2;
+        const subFraction = state.objVolL > 0 ? vSubL / state.objVolL : 0;
+
+        const massKg = state.objRho * state.objVolL; // pois 1 g/cm³ = 1 kg/L
+        const weightN = massKg * state.g;
+        const buoyancyN = state.liqRho * vSubL * state.g;
+
+        // Dinamômetro: altura alvo do gancho
+        // hoistPct: 5% -> fundo do bloco em 2.75 dm (no ar); 95% -> fundo do bloco em 0.05 dm (fundo)
+        const hookTargetBotDm = 2.75 - ((state.hoistPct - 5) / 90) * 2.70;
+
+        let tensionN = 0;
+        let normalN = 0;
+        let apparentWeightN = Math.max(0, weightN - buoyancyN);
+
+        if (state.dynoMode) {
+          if (yBot <= 0.002 && weightN > buoyancyN) {
+            // Se o gancho desceu além do fundo do tanque, a corda afrouxa (T = 0) e o fundo sustenta o resto
+            const slackThreshold = 0.02;
+            if (hookTargetBotDm < yBot - slackThreshold) {
+              tensionN = 0;
+              normalN = Math.max(0, weightN - buoyancyN);
+            } else {
+              tensionN = apparentWeightN;
+            }
+          } else {
+            tensionN = apparentWeightN;
+          }
+          apparentWeightN = tensionN;
+        } else {
+          if (yBot <= 0.002 && weightN > buoyancyN) {
+            normalN = weightN - buoyancyN;
+          }
+        }
+
+        return {
+          heightDm,
+          areaDm2,
+          yBot,
+          yTop,
+          hWaterDm,
+          levelL: hWaterDm * TANK_AREA_DM2,
+          vSubL,
+          subFraction,
+          massKg,
+          weightN,
+          buoyancyN,
+          tensionN,
+          normalN,
+          apparentWeightN,
+          hookTargetBotDm,
+        };
+      }
+
+      // =========================================================================
+      // 3. INTEGRAÇÃO FÍSICA (QUEDA, EMPUXO, AMORTECIMENTO E DINAMÔMETRO)
+      // =========================================================================
+      function stepPhysics(dt) {
+        const hydro = computeHydrostatics();
+        const prevSub = hydro.vSubL;
+
+        if (!state.dragging) {
+          let netForceN = hydro.buoyancyN - hydro.weightN;
+
+          if (state.dynoMode) {
+            // Mola rígida do dinamômetro puxando para hookTargetBotDm
+            const kSpring = 420.0; // N/dm
+            const extension = hydro.hookTargetBotDm - state.blockBottomDm;
+            // Só puxa para cima (corda/mola não empurra para baixo)
+            const springForce = extension > 0 ? kSpring * extension : 0;
+            netForceN += springForce;
+          }
+
+          // Arrasto hidrodinâmico proporcional à fração submersa + amortecimento do ar
+          const viscosity = state.fluidKey === 'glycerin' ? 16.0 : (state.fluidKey === 'mercury' ? 14.0 : 7.5);
+          const dragCoeff = 0.6 + hydro.subFraction * viscosity;
+          const dragForce = -dragCoeff * state.blockVy;
+
+          // Converte aceleração m/s² para dm/s² (1 m = 10 dm)
+          const accelDmS2 = ((netForceN + dragForce) / Math.max(0.05, hydro.massKg)) * 10.0;
+
+          state.blockVy += accelDmS2 * dt;
+          state.blockBottomDm += state.blockVy * dt;
+
+          // Colisão com o fundo do tanque (yBot = 0)
+          if (state.blockBottomDm < 0) {
+            state.blockBottomDm = 0;
+            if (state.blockVy < 0) {
+              state.waveAmp = Math.min(8, state.waveAmp + Math.abs(state.blockVy) * 0.4);
+              state.blockVy = -state.blockVy * 0.12;
+              if (Math.abs(state.blockVy) < 0.08) state.blockVy = 0;
+            }
+          }
+
+          // Limite superior
+          const maxBotDm = TANK_MAX_DM + 0.35 - hydro.heightDm;
+          if (state.blockBottomDm > maxBotDm) {
+            state.blockBottomDm = maxBotDm;
+            if (state.blockVy > 0) state.blockVy = 0;
+          }
+        }
+
+        // Gera ondas na superfície e bolhas ao entrar na água
+        const afterHydro = computeHydrostatics();
+        const dSub = afterHydro.vSubL - prevSub;
+        if (Math.abs(dSub) > 0.002) {
+          state.waveAmp = Math.min(10, state.waveAmp + Math.abs(dSub) * 18);
+          if (dSub > 0.01 && Math.random() < 0.55) {
+            state.bubbles.push({
+              xOffset: (Math.random() - 0.5) * 0.85,
+              yDm: afterHydro.yBot + Math.random() * 0.15,
+              vy: 0.45 + Math.random() * 0.55,
+              r: 2 + Math.random() * 2.5,
+            });
+          }
+        }
+
+        state.wavePhase += dt * 7.5;
+        state.waveAmp *= Math.pow(0.18, dt);
+
+        // Atualiza bolhas
+        for (let i = state.bubbles.length - 1; i >= 0; i--) {
+          const b = state.bubbles[i];
+          b.yDm += b.vy * dt;
+          if (b.yDm >= afterHydro.hWaterDm) {
+            state.bubbles.splice(i, 1);
+          }
+        }
+      }
+
+      // =========================================================================
+      // 4. RENDERIZAÇÃO NO CANVAS 2D (HIDPI / RETINA)
+      // =========================================================================
+      const canvas = document.getElementById('simCanvas');
+      const ctx = canvas.getContext('2d');
+      let W = 800, H = 500;
+      let geom = {};
+
+      function resizeCanvas() {
+        const cont = document.getElementById('canvasContainer');
+        const rect = cont.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = rect.width;
+        H = rect.height;
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        computeGeometry();
+      }
+
+      function computeGeometry() {
+        const isMobile = W < 520;
+        const topPad = state.dynoMode ? (isMobile ? 112 : 126) : (isMobile ? 84 : 92);
+        const botPad = isMobile ? 54 : 60;
+        const tankH = Math.max(180, H - topPad - botPad);
+        const tankW = Math.min(W * (isMobile ? 0.56 : 0.44), 310);
+        const tankX = (W - tankW) * 0.5;
+        const tankY = topPad;
+        const pxPerDm = tankH / TANK_MAX_DM;
+
+        geom = { isMobile, tankX, tankY, tankW, tankH, pxPerDm };
+      }
+
+      function dmToY(dm) {
+        return geom.tankY + geom.tankH - dm * geom.pxPerDm;
+      }
+
+      function yToDm(py) {
+        return (geom.tankY + geom.tankH - py) / geom.pxPerDm;
+      }
+
+      function drawForceArrow(x, y, dyPx, color, label, valueN) {
+        if (Math.abs(valueN) < 0.05) return;
+        const sign = dyPx >= 0 ? 1 : -1;
+        // Escala logarítmica/suave para caber na tela tanto na Lua quanto em Júpiter
+        const mag = Math.min(115, Math.max(26, 18 + Math.sqrt(Math.abs(valueN)) * 6.8));
+        const endY = y + sign * mag;
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 3.2;
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+        ctx.shadowBlur = 4;
+
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x, endY);
+        ctx.stroke();
+
+        // Ponta da seta
+        const head = 9;
+        ctx.beginPath();
+        ctx.moveTo(x, endY);
+        ctx.lineTo(x - 6, endY - sign * head);
+        ctx.lineTo(x + 6, endY - sign * head);
+        ctx.closePath();
+        ctx.fill();
+
+        // Etiqueta com fundo legível
+        const text = `${label} = ${valueN.toFixed(1)} N`;
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        const tw = ctx.measureText(text).width;
+        const lx = x + 10;
+        const ly = endY - sign * 8;
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.beginPath();
+        ctx.roundRect(lx - 4, ly - 10, tw + 8, 16, 5);
+        ctx.fill();
+
+        ctx.fillStyle = color;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, lx, ly - 2);
+        ctx.restore();
+      }
+
+      function drawBlockTexture(bx, by, bw, bh, subHeightPx) {
+        const mat = MATERIALS[state.matKey] || MATERIALS.custom;
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, 6);
+        ctx.clip();
+
+        const grad = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+        grad.addColorStop(0, mat.c1);
+        grad.addColorStop(1, mat.c2);
+        ctx.fillStyle = grad;
+        ctx.fillRect(bx, by, bw, bh);
+
+        if (mat.grain) {
+          // Veios de madeira
+          ctx.strokeStyle = 'rgba(69, 26, 3, 0.28)';
+          ctx.lineWidth = 1.5;
+          for (let i = 1; i <= 5; i++) {
+            const yy = by + (bh * i) / 6;
+            ctx.beginPath();
+            ctx.moveTo(bx, yy);
+            ctx.bezierCurveTo(bx + bw * 0.35, yy - 4, bx + bw * 0.65, yy + 4, bx + bw, yy);
+            ctx.stroke();
+          }
+        } else if (mat.ice) {
+          // Brilhos cristalinos de gelo
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(bx + 10, by + 12);
+          ctx.lineTo(bx + bw * 0.45, by + bh * 0.45);
+          ctx.moveTo(bx + bw * 0.55, by + 16);
+          ctx.lineTo(bx + bw - 12, by + bh * 0.5);
+          ctx.stroke();
+        } else if (mat.sub) {
+          // Escotilhas estilo submarino
+          ctx.fillStyle = '#0f172a';
+          const rPort = Math.max(4, Math.min(8, bw * 0.08));
+          [-0.24, 0, 0.24].forEach(off => {
+            ctx.beginPath();
+            ctx.arc(bx + bw * (0.5 + off), by + bh * 0.5, rPort, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          });
+        } else if (mat.metal) {
+          // Reflexo metálico diagonal
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx + bw * 0.45, by);
+          ctx.lineTo(bx + bw * 0.15, by + bh);
+          ctx.lineTo(bx, by + bh);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Destaque sutil na porção submersa (V_sub)
+        if (subHeightPx > 1) {
+          ctx.fillStyle = 'rgba(6, 182, 212, 0.14)';
+          ctx.fillRect(bx, by + bh - subHeightPx, bw, subHeightPx);
+        }
+
+        ctx.restore();
+
+        // Borda do bloco
+        ctx.strokeStyle = state.dragging ? '#38bdf8' : 'rgba(15, 23, 42, 0.85)';
+        ctx.lineWidth = state.dragging ? 2.8 : 2;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, 6);
+        ctx.stroke();
+
+        // Rótulo de densidade no centro do bloco
+        ctx.save();
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        const label = `${state.objRho.toFixed(2)} g/cm³`;
+        const tw = ctx.measureText(label).width;
+        if (bw > tw + 10 && bh > 22) {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+          ctx.beginPath();
+          ctx.roundRect(bx + (bw - tw) * 0.5 - 4, by + bh * 0.5 - 8, tw + 8, 16, 4);
+          ctx.fill();
+          ctx.fillStyle = '#f8fafc';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, bx + bw * 0.5, by + bh * 0.5);
+        }
+        ctx.restore();
+      }
+
+      function renderScene() {
+        const isDark = state.darkTheme;
+        const hydro = computeHydrostatics();
+        const fluid = FLUIDS[state.fluidKey] || FLUIDS.water;
+        const { tankX, tankY, tankW, tankH, pxPerDm } = geom;
+
+        // 1. Fundo do Laboratório
+        ctx.fillStyle = isDark ? '#020617' : '#f1f5f9';
+        ctx.fillRect(0, 0, W, H);
+
+        // Bancada inferior
+        const benchY = tankY + tankH;
+        ctx.fillStyle = isDark ? '#0f172a' : '#cbd5e1';
+        ctx.fillRect(0, benchY, W, H - benchY);
+        ctx.strokeStyle = isDark ? '#334155' : '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, benchY);
+        ctx.lineTo(W, benchY);
+        ctx.stroke();
+
+        // 2. Interior do Tanque de Vidro
+        ctx.save();
+        ctx.fillStyle = isDark ? 'rgba(15, 23, 42, 0.55)' : 'rgba(255, 255, 255, 0.75)';
+        ctx.fillRect(tankX, tankY, tankW, tankH);
+        ctx.restore();
+
+        // 3. Dinamômetro (se ativo)
+        const blockSidePx = hydro.heightDm * pxPerDm;
+        const blockW = Math.min(tankW * 0.72, blockSidePx * 1.15);
+        const blockH = blockSidePx;
+        const blockX = tankX + (tankW - blockW) * 0.5;
+        const blockTopY = dmToY(hydro.yTop);
+        const blockBotY = dmToY(hydro.yBot);
+
+        if (state.dynoMode) {
+          const cx = tankX + tankW * 0.5;
+          const scaleTopY = 14;
+          const scaleW = 66;
+          const scaleH = 54;
+
+          // Suporte superior
+          ctx.fillStyle = isDark ? '#334155' : '#64748b';
+          ctx.fillRect(cx - 44, scaleTopY - 6, 88, 6);
+
+          // Corpo da balança / dinamômetro
+          ctx.save();
+          ctx.fillStyle = isDark ? '#0f172a' : '#ffffff';
+          ctx.strokeStyle = '#10b981';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.roundRect(cx - scaleW * 0.5, scaleTopY, scaleW, scaleH, 10);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#10b981';
+          ctx.font = '700 9px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('DINAMÔMETRO', cx, scaleTopY + 13);
+
+          ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
+          ctx.font = '700 13px "JetBrains Mono", monospace';
+          ctx.fillText(`${hydro.tensionN.toFixed(1)} N`, cx, scaleTopY + 31);
+
+          // Barra interna da mola da balança
+          const maxScaleN = Math.max(50, hydro.weightN * 1.15);
+          const barFill = Math.min(1, hydro.tensionN / maxScaleN);
+          ctx.fillStyle = isDark ? '#1e293b' : '#e2e8f0';
+          ctx.fillRect(cx - 24, scaleTopY + 40, 48, 6);
+          ctx.fillStyle = '#10b981';
+          ctx.fillRect(cx - 24, scaleTopY + 40, 48 * barFill, 6);
+          ctx.restore();
+
+          // Mola em zigue-zague conectando o dinamômetro ao topo do bloco
+          const springStartY = scaleTopY + scaleH;
+          const springEndY = Math.max(springStartY + 12, blockTopY);
+          const coils = 10;
+          ctx.save();
+          ctx.strokeStyle = isDark ? '#94a3b8' : '#475569';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(cx, springStartY);
+          for (let i = 1; i < coils; i++) {
+            const sy = springStartY + ((springEndY - springStartY) * i) / coils;
+            const sx = cx + (i % 2 === 0 ? -7 : 7);
+            ctx.lineTo(sx, sy);
+          }
+          ctx.lineTo(cx, springEndY);
+          ctx.stroke();
+
+          // Argola no topo do bloco
+          ctx.beginPath();
+          ctx.arc(cx, blockTopY, 5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 4. Desenha o Bloco (atrás do líquido translúcido para dar efeito de imersão)
+        const subHeightPx = hydro.subFraction * blockH;
+        drawBlockTexture(blockX, blockTopY, blockW, blockH, subHeightPx);
+
+        // 5. Desenha o Líquido Translúcido com Ondulação na Superfície
+        const waterSurfY = dmToY(hydro.hWaterDm);
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(tankX, tankY + tankH);
+        ctx.lineTo(tankX, waterSurfY);
+
+        const waveSteps = 28;
+        for (let i = 0; i <= waveSteps; i++) {
+          const frac = i / waveSteps;
+          const wx = tankX + frac * tankW;
+          const wy = waterSurfY + Math.sin(frac * Math.PI * 3 + state.wavePhase) * state.waveAmp * Math.sin(frac * Math.PI);
+          ctx.lineTo(wx, wy);
+        }
+        ctx.lineTo(tankX + tankW, tankY + tankH);
+        ctx.closePath();
+
+        const liqGrad = ctx.createLinearGradient(0, waterSurfY, 0, tankY + tankH);
+        liqGrad.addColorStop(0, fluid.top);
+        liqGrad.addColorStop(1, fluid.bot);
+        ctx.fillStyle = liqGrad;
+        ctx.fill();
+
+        // Linha brilhante do menisco da superfície
+        ctx.strokeStyle = fluid.surf;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let i = 0; i <= waveSteps; i++) {
+          const frac = i / waveSteps;
+          const wx = tankX + frac * tankW;
+          const wy = waterSurfY + Math.sin(frac * Math.PI * 3 + state.wavePhase) * state.waveAmp * Math.sin(frac * Math.PI);
+          if (i === 0) ctx.moveTo(wx, wy);
+          else ctx.lineTo(wx, wy);
+        }
+        ctx.stroke();
+
+        // Bolhas subindo
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        state.bubbles.forEach(b => {
+          const bx = tankX + tankW * 0.5 + b.xOffset * (blockW * 0.45);
+          const by = dmToY(b.yDm);
+          ctx.beginPath();
+          ctx.arc(bx, by, b.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+
+        // 6. Escala Graduada em Litros (Esquerda do Tanque)
+        ctx.save();
+        ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+
+        for (let L = 0; L <= TANK_MAX_L; L += 1) {
+          const ly = dmToY(L / TANK_AREA_DM2);
+          const isMajor = L % 5 === 0;
+          const tickLen = isMajor ? 10 : 5;
+          ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.55)' : 'rgba(71, 85, 105, 0.65)';
+          ctx.lineWidth = isMajor ? 1.5 : 1;
+          ctx.beginPath();
+          ctx.moveTo(tankX, ly);
+          ctx.lineTo(tankX + tickLen, ly);
+          ctx.stroke();
+
+          if (isMajor) {
+            ctx.fillStyle = isDark ? '#94a3b8' : '#334155';
+            ctx.fillText(`${L}L`, tankX - 6, ly);
+          }
+        }
+        ctx.restore();
+
+        // 7. Cota Visual de Volume Deslocado (ΔV = V_sub) à Direita do Tanque
+        if (state.showDeltaV) {
+          const baseY = dmToY(BASE_WATER_DM);
+          const rightEdge = tankX + tankW;
+
+          // Linha tracejada do nível inicial (20.0 L)
+          ctx.save();
+          ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.55)' : 'rgba(71, 85, 105, 0.6)';
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(tankX, baseY);
+          ctx.lineTo(rightEdge + 46, baseY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = isDark ? '#94a3b8' : '#475569';
+          ctx.font = '600 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText('20.0L', rightEdge + 6, baseY + 11);
+
+          // Se houve deslocamento ΔV > 0.05 L, destaca a faixa subida
+          if (hydro.vSubL > 0.05) {
+            const bracketX = rightEdge + 12;
+            ctx.strokeStyle = '#22d3ee';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(bracketX - 4, waterSurfY);
+            ctx.lineTo(bracketX, waterSurfY);
+            ctx.lineTo(bracketX, baseY);
+            ctx.lineTo(bracketX - 4, baseY);
+            ctx.stroke();
+
+            const midCotaY = (waterSurfY + baseY) * 0.5;
+            const dText = `ΔV=+${hydro.vSubL.toFixed(1)}L`;
+            ctx.font = '700 10px "JetBrains Mono", monospace';
+            const tw = ctx.measureText(dText).width;
+            ctx.fillStyle = 'rgba(8, 51, 68, 0.9)';
+            ctx.beginPath();
+            ctx.roundRect(bracketX + 4, midCotaY - 8, tw + 6, 16, 4);
+            ctx.fill();
+            ctx.fillStyle = '#67e8f9';
+            ctx.fillText(dText, bracketX + 7, midCotaY + 3);
+          }
+          ctx.restore();
+        }
+
+        // 8. Paredes de Vidro do Tanque
+        ctx.save();
+        ctx.strokeStyle = isDark ? '#64748b' : '#475569';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(tankX, tankY);
+        ctx.lineTo(tankX, tankY + tankH);
+        ctx.lineTo(tankX + tankW, tankY + tankH);
+        ctx.lineTo(tankX + tankW, tankY);
+        ctx.stroke();
+        ctx.restore();
+
+        // 9. Vetores de Força ao Vivo no Bloco
+        if (state.showVectors) {
+          const centerX = blockX + blockW * 0.5;
+          const centerY = blockTopY + blockH * 0.5;
+          // Centro de carena (centro geométrico do volume submerso)
+          const buoyancyOriginY = hydro.subFraction > 0
+            ? (blockBotY - subHeightPx * 0.5)
+            : centerY;
+
+          // Peso (P) -> Vermelho para baixo a partir do centro de gravidade
+          drawForceArrow(centerX - 8, centerY, 1, '#f43f5e', 'P', hydro.weightN);
+
+          // Empuxo (E) -> Ciano para cima a partir do centro de carena
+          if (hydro.buoyancyN > 0.05) {
+            drawForceArrow(centerX + 8, buoyancyOriginY, -1, '#22d3ee', 'E', hydro.buoyancyN);
+          }
+
+          // Tração do Dinamômetro (T) -> Verde para cima a partir do topo
+          if (state.dynoMode && hydro.tensionN > 0.05) {
+            drawForceArrow(centerX, blockTopY, -1, '#34d399', 'T', hydro.tensionN);
+          }
+
+          // Normal do Fundo (N) -> Âmbar para cima a partir da base
+          if (!state.dynoMode && hydro.normalN > 0.05) {
+            drawForceArrow(centerX, blockBotY, -1, '#fbbf24', 'N', hydro.normalN);
+          }
+        }
+      }
+
+      // =========================================================================
+      // 5. ATUALIZAÇÃO DA TELEMETRIA E FÓRMULAS AO VIVO
+      // =========================================================================
+      function updateUI() {
+        const hydro = computeHydrostatics();
+
+        // Status descritivo
+        const statusEl = document.getElementById('hudStatus');
+        if (state.dragging) {
+          statusEl.textContent = '✋ Segurando Bloco';
+          statusEl.className = 'font-sans font-bold text-sky-300 truncate';
+        } else if (state.dynoMode) {
+          statusEl.textContent = '⚖️ Suspenso no Dinamômetro';
+          statusEl.className = 'font-sans font-bold text-emerald-400 truncate';
+        } else if (hydro.vSubL <= 0.01) {
+          statusEl.textContent = '☁️ No Ar (Fora do Líquido)';
+          statusEl.className = 'font-sans font-bold text-slate-300 truncate';
+        } else if (Math.abs(state.objRho - state.liqRho) < 0.015) {
+          statusEl.textContent = '🚤 Equilíbrio Indiferente';
+          statusEl.className = 'font-sans font-bold text-amber-300 truncate';
+        } else if (hydro.yBot <= 0.01 && state.objRho > state.liqRho) {
+          statusEl.textContent = '⚓ No Fundo do Tanque';
+          statusEl.className = 'font-sans font-bold text-rose-400 truncate';
+        } else if (state.objRho > state.liqRho) {
+          statusEl.textContent = '⬇️ Afundando (P > E)';
+          statusEl.className = 'font-sans font-bold text-rose-400 truncate';
+        } else {
+          statusEl.textContent = '● Flutuando em Equilíbrio';
+          statusEl.className = 'font-sans font-bold text-emerald-400 truncate';
+        }
+
+        document.getElementById('hudP').textContent = `${hydro.weightN.toFixed(2)} N`;
+        document.getElementById('hudE').textContent = `${hydro.buoyancyN.toFixed(2)} N`;
+        document.getElementById('hudPap').textContent = `${hydro.apparentWeightN.toFixed(2)} N`;
+
+        document.getElementById('hudLevel').textContent = `${hydro.levelL.toFixed(2)} L`;
+        const pctSub = Math.round(hydro.subFraction * 100);
+        document.getElementById('hudVsub').textContent = `${hydro.vSubL.toFixed(2)} L (${pctSub}%)`;
+        document.getElementById('hudDeltaV').textContent = `+${hydro.vSubL.toFixed(2)} L`;
+
+        // Valores nos controles
+        document.getElementById('badgeMass').textContent = `Massa: ${hydro.massKg.toFixed(2)} kg`;
+        document.getElementById('valObjRho').textContent = `${state.objRho.toFixed(2)} g/cm³`;
+        document.getElementById('valObjVol').textContent = `${state.objVolL.toFixed(1)} L`;
+        document.getElementById('valLiqRho').textContent = `${state.liqRho.toFixed(2)} g/cm³`;
+        document.getElementById('valGrav').textContent = `${state.g.toFixed(2)} m/s²`;
+        document.getElementById('valHoist').textContent = `${state.hoistPct}%`;
+
+        // Fórmulas substituídas ao vivo
+        const rhoLiqKgM3 = (state.liqRho * 1000).toFixed(0);
+        const vSubM3 = (hydro.vSubL / 1000).toFixed(5);
+        document.getElementById('liveFormulaE').textContent =
+          `E = ${rhoLiqKgM3} kg/m³ · ${vSubM3} m³ · ${state.g.toFixed(2)} = ${hydro.buoyancyN.toFixed(2)} N`;
+        document.getElementById('liveFormulaP').textContent =
+          `P = ${hydro.massKg.toFixed(2)} kg · ${state.g.toFixed(2)} m/s² = ${hydro.weightN.toFixed(2)} N`;
+        document.getElementById('liveFormulaPap').textContent =
+          `P_ap = ${hydro.weightN.toFixed(2)} − ${hydro.buoyancyN.toFixed(2)} = ${hydro.apparentWeightN.toFixed(2)} N`;
+
+        if (state.objRho <= state.liqRho) {
+          const eqPct = ((state.objRho / state.liqRho) * 100).toFixed(1);
+          document.getElementById('liveFormulaFrac').textContent =
+            `V_sub / V_total = ${state.objRho.toFixed(2)} / ${state.liqRho.toFixed(2)} = ${eqPct}% submerso`;
+        } else {
+          document.getElementById('liveFormulaFrac').textContent =
+            `Como ρ_obj (${state.objRho.toFixed(2)}) > ρ_liq (${state.liqRho.toFixed(2)}), o bloco afunda (100% submerso).`;
+        }
+      }
+
+      // =========================================================================
+      // 6. INTERAÇÃO DIRETA DE ARRASTE NO CANVAS (MOUSE & TOUCH)
+      // =========================================================================
+      function getPointerPos(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: clientX - rect.left, y: clientY - rect.top };
+      }
+
+      function isInsideBlock(px, py) {
+        const hydro = computeHydrostatics();
+        const { tankX, tankW, pxPerDm } = geom;
+        const blockSidePx = hydro.heightDm * pxPerDm;
+        const blockW = Math.min(tankW * 0.72, blockSidePx * 1.15);
+        const blockX = tankX + (tankW - blockW) * 0.5;
+        const blockTopY = dmToY(hydro.yTop);
+        const blockBotY = dmToY(hydro.yBot);
+        return (
+          px >= blockX - 18 &&
+          px <= blockX + blockW + 18 &&
+          py >= blockTopY - 18 &&
+          py <= blockBotY + 18
+        );
+      }
+
+      function handlePointerDown(clientX, clientY) {
+        const pos = getPointerPos(clientX, clientY);
+        if (isInsideBlock(pos.x, pos.y)) {
+          state.dragging = true;
+          state.blockVy = 0;
+          state.dragOffsetDm = state.blockBottomDm - yToDm(pos.y);
+        }
+      }
+
+      function handlePointerMove(clientX, clientY) {
+        if (!state.dragging) return;
+        const pos = getPointerPos(clientX, clientY);
+        const hydro = computeHydrostatics();
+        const maxBotDm = TANK_MAX_DM + 0.35 - hydro.heightDm;
+        let newBot = yToDm(pos.y) + state.dragOffsetDm;
+        newBot = Math.max(0, Math.min(maxBotDm, newBot));
+        state.blockBottomDm = newBot;
+        state.blockVy = 0;
+
+        if (state.dynoMode) {
+          // Sincroniza o guincho com a altura arrastada
+          const pct = Math.round(5 + ((2.75 - newBot) / 2.70) * 90);
+          state.hoistPct = Math.max(5, Math.min(95, pct));
+          document.getElementById('slHoist').value = state.hoistPct;
+        }
+      }
+
+      canvas.addEventListener('mousedown', (e) => handlePointerDown(e.clientX, e.clientY));
+      window.addEventListener('mousemove', (e) => handlePointerMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', () => { state.dragging = false; });
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 0) handlePointerDown(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      canvas.addEventListener('touchmove', (e) => {
+        if (state.dragging && e.touches.length > 0) {
+          e.preventDefault();
+          handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: false });
+      window.addEventListener('touchend', () => { state.dragging = false; });
+
+      // =========================================================================
+      // 7. EVENTOS DE CONTROLES, PRESETS E MODAIS
+      // =========================================================================
+      function highlightActiveButtons() {
+        document.querySelectorAll('.mat-btn').forEach(btn => {
+          const active = btn.dataset.mat === state.matKey;
+          btn.classList.toggle('bg-cyan-600', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('border-cyan-400/60', active);
+          btn.classList.toggle('bg-slate-800', !active);
+          btn.classList.toggle('border-slate-700', !active);
+        });
+
+        document.querySelectorAll('.fluid-btn').forEach(btn => {
+          const active = btn.dataset.fluid === state.fluidKey;
+          btn.classList.toggle('bg-cyan-600', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('border-cyan-400/60', active);
+          btn.classList.toggle('bg-slate-800', !active);
+          btn.classList.toggle('border-slate-700', !active);
+        });
+
+        document.querySelectorAll('.grav-btn').forEach(btn => {
+          const active = Math.abs(parseFloat(btn.dataset.g) - state.g) < 0.02;
+          btn.classList.toggle('bg-emerald-600', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('border-emerald-400/50', active);
+          btn.classList.toggle('bg-slate-900', !active);
+          btn.classList.toggle('text-slate-300', !active);
+          btn.classList.toggle('border-slate-700', !active);
+        });
+      }
+
+      function setDynoMode(enabled) {
+        state.dynoMode = enabled;
+        document.getElementById('chkDyno').checked = enabled;
+        document.getElementById('hoistControl').classList.toggle('hidden', !enabled);
+        computeGeometry();
+      }
+
+      // Materiais
+      document.querySelectorAll('.mat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.mat;
+          const m = MATERIALS[key];
+          if (!m) return;
+          state.matKey = key;
+          state.objRho = m.rho;
+          document.getElementById('slObjRho').value = m.rho;
+          highlightActiveButtons();
+          updateUI();
+        });
+      });
+
+      document.getElementById('slObjRho').addEventListener('input', (e) => {
+        state.objRho = parseFloat(e.target.value);
+        // Identifica se bate com algum material conhecido
+        let found = 'custom';
+        Object.entries(MATERIALS).forEach(([k, v]) => {
+          if (k !== 'custom' && Math.abs(v.rho - state.objRho) < 0.015) found = k;
+        });
+        state.matKey = found;
+        highlightActiveButtons();
+        updateUI();
+      });
+
+      document.getElementById('slObjVol').addEventListener('input', (e) => {
+        state.objVolL = parseFloat(e.target.value);
+        updateUI();
+      });
+
+      // Fluidos
+      document.querySelectorAll('.fluid-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.fluid;
+          const f = FLUIDS[key];
+          if (!f) return;
+          state.fluidKey = key;
+          state.liqRho = f.rho;
+          document.getElementById('slLiqRho').value = f.rho;
+          highlightActiveButtons();
+          updateUI();
+        });
+      });
+
+      document.getElementById('slLiqRho').addEventListener('input', (e) => {
+        state.liqRho = parseFloat(e.target.value);
+        let found = 'water';
+        let bestDiff = 999;
+        Object.entries(FLUIDS).forEach(([k, v]) => {
+          const d = Math.abs(v.rho - state.liqRho);
+          if (d < bestDiff) { bestDiff = d; found = k; }
+        });
+        state.fluidKey = found;
+        highlightActiveButtons();
+        updateUI();
+      });
+
+      // Gravidade
+      document.getElementById('slGrav').addEventListener('input', (e) => {
+        state.g = parseFloat(e.target.value);
+        highlightActiveButtons();
+        updateUI();
+      });
+
+      document.querySelectorAll('.grav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.g = parseFloat(btn.dataset.g);
+          document.getElementById('slGrav').value = state.g;
+          highlightActiveButtons();
+          updateUI();
+        });
+      });
+
+      // Ferramentas
+      document.getElementById('chkDyno').addEventListener('change', (e) => setDynoMode(e.target.checked));
+      document.getElementById('slHoist').addEventListener('input', (e) => {
+        state.hoistPct = parseInt(e.target.value, 10);
+        updateUI();
+      });
+      document.getElementById('chkVectors').addEventListener('change', (e) => state.showVectors = e.target.checked);
+      document.getElementById('chkDeltaV').addEventListener('change', (e) => state.showDeltaV = e.target.checked);
+      document.getElementById('chkSlowMo').addEventListener('change', (e) => state.slowMo = e.target.checked);
+
+      // Presets de 1 clique
+      function applyPreset(name) {
+        const presets = {
+          iceberg:      { mat: 'ice',      rho: 0.92, vol: 5.0, fluid: 'water',   lRho: 1.00,  g: 9.81, dyno: false, botDm: 1.45 },
+          iron_mercury: { mat: 'iron',     rho: 7.87, vol: 4.0, fluid: 'mercury', lRho: 13.60, g: 9.81, dyno: false, botDm: 1.60 },
+          dynamometer:  { mat: 'aluminum', rho: 2.70, vol: 4.0, fluid: 'water',   lRho: 1.00,  g: 9.81, dyno: true,  hoist: 62 },
+          submarine:    { mat: 'sub',      rho: 1.00, vol: 5.0, fluid: 'water',   lRho: 1.00,  g: 9.81, dyno: false, botDm: 0.95 },
+          wood_oil:     { mat: 'wood',     rho: 0.60, vol: 5.0, fluid: 'oil',     lRho: 0.85,  g: 9.81, dyno: false, botDm: 1.65 },
+        };
+        const p = presets[name];
+        if (!p) return;
+
+        state.matKey = p.mat;
+        state.objRho = p.rho;
+        state.objVolL = p.vol;
+        state.fluidKey = p.fluid;
+        state.liqRho = p.lRho;
+        state.g = p.g;
+        state.blockVy = 0;
+
+        document.getElementById('slObjRho').value = p.rho;
+        document.getElementById('slObjVol').value = p.vol;
+        document.getElementById('slLiqRho').value = p.lRho;
+        document.getElementById('slGrav').value = p.g;
+
+        setDynoMode(p.dyno);
+        if (p.dyno) {
+          state.hoistPct = p.hoist;
+          document.getElementById('slHoist').value = p.hoist;
+          state.blockBottomDm = 2.75 - ((p.hoist - 5) / 90) * 2.70;
+        } else {
+          state.blockBottomDm = p.botDm;
+        }
+
+        highlightActiveButtons();
+        updateUI();
+      }
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+      });
+
+      document.getElementById('btnReset').addEventListener('click', () => applyPreset('iceberg'));
+
+      // Abas Mobile
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const tabSecs = document.querySelectorAll('.tab-section');
+      tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          tabBtns.forEach(b => {
+            b.classList.remove('border-cyan-500', 'text-cyan-400');
+            b.classList.add('border-transparent', 'text-slate-400');
+          });
+          btn.classList.add('border-cyan-500', 'text-cyan-400');
+          btn.classList.remove('border-transparent', 'text-slate-400');
+
+          tabSecs.forEach(sec => {
+            sec.classList.toggle('hidden', sec.id !== `sec-${target}`);
+          });
+        });
+      });
+
+      // Tema Claro / Escuro (Projetor)
+      document.getElementById('btnTheme').addEventListener('click', () => {
+        state.darkTheme = !state.darkTheme;
+        const html = document.documentElement;
+        const header = document.getElementById('topHeader');
+        const iconSun = document.getElementById('iconSun');
+        const iconMoon = document.getElementById('iconMoon');
+
+        if (state.darkTheme) {
+          html.classList.add('dark');
+          header.className = 'h-12 shrink-0 px-3 sm:px-4 border-b border-slate-800 bg-slate-900/95 flex items-center justify-between gap-2 z-20';
+          iconSun.classList.remove('hidden');
+          iconMoon.classList.add('hidden');
+        } else {
+          html.classList.remove('dark');
+          header.className = 'h-12 shrink-0 px-3 sm:px-4 border-b border-slate-300 bg-white text-slate-900 flex items-center justify-between gap-2 z-20';
+          iconSun.classList.add('hidden');
+          iconMoon.classList.remove('hidden');
+        }
+      });
+
+      // Modais Explicação e Fórmulas
+      function setupModal(openBtnId, modalId, closeBtnId) {
+        const modal = document.getElementById(modalId);
+        document.getElementById(openBtnId).addEventListener('click', () => {
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        });
+        document.getElementById(closeBtnId).addEventListener('click', () => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        });
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+          }
+        });
+      }
+
+      setupModal('btnExplain', 'modalExplain', 'btnCloseExplain');
+      setupModal('btnFormulas', 'modalFormulas', 'btnCloseFormulas');
+
+      // =========================================================================
+      // 8. LOOP PRINCIPAL DE ANIMAÇÃO
+      // =========================================================================
+      let lastTime = performance.now();
+
+      function mainLoop(now) {
+        const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        const dt = rawDt * (state.slowMo ? 0.25 : 1.0);
+        const subSteps = 4;
+        for (let i = 0; i < subSteps; i++) {
+          stepPhysics(dt / subSteps);
+        }
+
+        renderScene();
+        updateUI();
+        requestAnimationFrame(mainLoop);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      window.onload = () => {
+        resizeCanvas();
+        applyPreset('iceberg');
+        requestAnimationFrame(mainLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
