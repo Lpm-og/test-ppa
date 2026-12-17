@@ -1,0 +1,3000 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Simulador de Circuitos Elétricos - Lei de Ohm</title>
+    <style>
+        /* ==========================================================================
+           1. VARIÁVEIS DE DESIGN E TEMA (LABORATÓRIO ELETRÔNICO MODERNO)
+           ========================================================================== */
+        :root {
+            --bg-app: #0f172a;
+            --bg-panel: #1e293b;
+            --bg-card: #334155;
+            --bg-canvas: #0b1120;
+            --grid-dot: #1e293b;
+            --grid-line: #131c31;
+
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+
+            --accent-blue: #38bdf8;
+            --accent-blue-hover: #0284c7;
+            --accent-amber: #fbbf24;
+            --accent-green: #22c55e;
+            --accent-red: #ef4444;
+            --accent-purple: #a855f7;
+
+            --border-color: #334155;
+            --shadow-lg: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+            --radius-md: 10px;
+            --radius-sm: 6px;
+            --dock-clearance: 84px;
+
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+        }
+
+        /* ==========================================================================
+           2. RESET E ESTRUTURA BASE (SEM ROLAGEM HORIZONTAL)
+           ========================================================================== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            overflow-x: hidden;
+            background-color: var(--bg-app);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            font-size: 14px;
+            user-select: none;
+        }
+
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* ==========================================================================
+           3. CABEÇALHO LIMPO (MARCA E CHIP DE STATUS MOBILE)
+           ========================================================================== */
+        .top-header {
+            background: linear-gradient(180deg, #1e293b 0%, #172033 100%);
+            border-bottom: 1px solid var(--border-color);
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            z-index: 20;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .brand-icon {
+            width: 34px;
+            height: 34px;
+            background: linear-gradient(135deg, var(--accent-blue), #2563eb);
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 16px;
+            color: #fff;
+            box-shadow: 0 2px 10px rgba(56, 189, 248, 0.35);
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+            white-space: nowrap;
+        }
+
+        .brand-subtitle {
+            font-size: 11px;
+            color: var(--text-secondary);
+            display: block;
+        }
+
+        /* Chip compacto de status integrado ao cabeçalho (visível apenas no mobile) */
+        .header-status-chip {
+            display: none;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            flex-shrink: 0;
+        }
+
+        .header-status-chip.status-normal {
+            background-color: rgba(34, 197, 94, 0.18);
+            border-color: rgba(34, 197, 94, 0.55);
+            color: #86efac;
+        }
+
+        .header-status-chip.status-open {
+            background-color: rgba(251, 191, 36, 0.18);
+            border-color: rgba(251, 191, 36, 0.55);
+            color: #fde047;
+        }
+
+        .header-status-chip.status-short {
+            background-color: rgba(239, 68, 68, 0.9);
+            border-color: #fff;
+            color: #fff;
+            animation: pulseDanger 0.8s infinite alternate;
+        }
+
+        /* ==========================================================================
+           4. BOTÕES E BARRA ÚNICA FLUTUANTE INFERIOR (GLASSMORPHISM PÍLULA)
+           ========================================================================== */
+        .btn {
+            background-color: rgba(51, 65, 85, 0.85);
+            color: var(--text-primary);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            padding: 7px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: all 0.16s ease;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .btn:hover {
+            background-color: #475569;
+            border-color: var(--accent-blue);
+            transform: translateY(-1px);
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #0284c7, #2563eb);
+            border-color: rgba(56, 189, 248, 0.6);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #38bdf8, #3b82f6);
+            color: #0f172a;
+        }
+
+        .btn-tutorial {
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.28), rgba(56, 189, 248, 0.28));
+            border-color: rgba(168, 85, 247, 0.65);
+            color: #f3e8ff;
+        }
+
+        .btn-tutorial:hover {
+            background: linear-gradient(135deg, #a855f7, #38bdf8);
+            color: #0f172a;
+            border-color: #fff;
+        }
+
+        .btn-danger {
+            background-color: rgba(239, 68, 68, 0.18);
+            border-color: rgba(239, 68, 68, 0.5);
+            color: #fca5a5;
+        }
+
+        .btn-danger:hover {
+            background-color: var(--accent-red);
+            color: #fff;
+        }
+
+        .example-chip {
+            background-color: rgba(15, 23, 42, 0.72);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            color: var(--text-primary);
+            padding: 7px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.16s ease;
+            flex-shrink: 0;
+        }
+
+        .example-chip:hover {
+            border-color: var(--accent-amber);
+            color: var(--accent-amber);
+            background-color: rgba(251, 191, 36, 0.12);
+            transform: translateY(-1px);
+        }
+
+        .example-chip.active-ex {
+            border-color: var(--accent-blue);
+            background-color: rgba(56, 189, 248, 0.2);
+            color: var(--accent-blue);
+        }
+
+        .example-chip.danger-chip:hover,
+        .example-chip.danger-chip.active-ex {
+            border-color: var(--accent-red);
+            color: #fca5a5;
+            background-color: rgba(239, 68, 68, 0.22);
+        }
+
+        /* Barra Única Flutuante em Vidro (Glassmorphism Pill Dock) */
+        .floating-dock {
+            position: fixed;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 60;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 7px 12px;
+            max-width: calc(100vw - 24px);
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(16px) saturate(160%);
+            -webkit-backdrop-filter: blur(16px) saturate(160%);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            border-radius: 999px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .floating-dock::-webkit-scrollbar {
+            display: none;
+        }
+
+        .dock-divider {
+            width: 1px;
+            height: 22px;
+            background: rgba(148, 163, 184, 0.28);
+            margin: 0 3px;
+            flex-shrink: 0;
+        }
+
+        /* ==========================================================================
+           5. ÁREA PRINCIPAL DE TRABALHO (DESKTOP: PALETA | CANVAS | MEDIDAS)
+           ========================================================================== */
+        .workspace {
+            display: flex;
+            flex: 1;
+            min-height: 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Paleta de Componentes (Lateral no PC) */
+        .palette-panel {
+            width: 210px;
+            background-color: var(--bg-panel);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 12px 12px var(--dock-clearance) 12px;
+            gap: 8px;
+            overflow-y: auto;
+            flex-shrink: 0;
+            z-index: 15;
+        }
+
+        .panel-heading {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .palette-panel .panel-heading {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 3px;
+            line-height: 1.3;
+        }
+
+        .palette-panel .panel-heading span:last-child {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.4px;
+            color: var(--accent-blue);
+            background-color: rgba(56, 189, 248, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.28);
+            padding: 2px 7px;
+            border-radius: 999px;
+        }
+
+        .component-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .comp-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background-color: var(--bg-card);
+            border: 2px solid transparent;
+            border-radius: var(--radius-sm);
+            padding: 9px 10px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            touch-action: manipulation;
+        }
+
+        .comp-item:hover {
+            background-color: #3e4e66;
+        }
+
+        .comp-item.active {
+            border-color: var(--accent-blue);
+            background-color: rgba(56, 189, 248, 0.15);
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.2);
+        }
+
+        .comp-icon {
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--bg-panel);
+            border-radius: 6px;
+            flex-shrink: 0;
+        }
+
+        .comp-info {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .comp-name {
+            font-weight: 600;
+            font-size: 13px;
+            color: var(--text-primary);
+        }
+
+        .comp-desc {
+            font-size: 10px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Área do Canvas com espaço reservado no rodapé para a barra flutuante */
+        .canvas-wrapper {
+            flex: 1;
+            position: relative;
+            background-color: var(--bg-canvas);
+            overflow: hidden;
+            touch-action: none;
+            padding-bottom: var(--dock-clearance);
+        }
+
+        #circuitCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        /* Badges de Status Flutuantes sobre o Canvas */
+        .status-overlay {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .status-badge {
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            backdrop-filter: blur(8px);
+            box-shadow: var(--shadow-lg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.2s ease;
+        }
+
+        .status-normal {
+            background-color: rgba(34, 197, 94, 0.2);
+            border-color: var(--accent-green);
+            color: #86efac;
+        }
+
+        .status-open {
+            background-color: rgba(251, 191, 36, 0.2);
+            border-color: var(--accent-amber);
+            color: #fde047;
+        }
+
+        .status-short {
+            background-color: rgba(239, 68, 68, 0.9);
+            border-color: #fff;
+            color: #fff;
+            animation: pulseDanger 0.8s infinite alternate;
+        }
+
+        @keyframes pulseDanger {
+            from { transform: scale(1); box-shadow: 0 0 10px rgba(239, 68, 68, 0.6); }
+            to { transform: scale(1.04); box-shadow: 0 0 25px rgba(239, 68, 68, 1); }
+        }
+
+        .hint-pill {
+            background-color: rgba(30, 41, 59, 0.85);
+            color: var(--text-secondary);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(6px);
+        }
+
+        /* Barra Flutuante de Zoom (Canto Superior Direito do Canvas) */
+        .zoom-toolbar {
+            position: absolute;
+            top: 52px;
+            right: 12px;
+            z-index: 12;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 8px;
+            background: rgba(15, 23, 42, 0.84);
+            backdrop-filter: blur(12px) saturate(150%);
+            -webkit-backdrop-filter: blur(12px) saturate(150%);
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            border-radius: 999px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+            pointer-events: auto;
+        }
+
+        .zoom-btn {
+            background: rgba(51, 65, 85, 0.78);
+            color: var(--text-primary);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 999px;
+            min-width: 28px;
+            height: 28px;
+            padding: 0 8px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s ease;
+        }
+
+        .zoom-btn:hover {
+            background: #475569;
+            border-color: var(--accent-blue);
+            color: var(--accent-blue);
+        }
+
+        .zoom-btn:active {
+            transform: scale(0.95);
+        }
+
+        .zoom-level-label {
+            font-family: var(--font-mono);
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--accent-blue);
+            min-width: 44px;
+            text-align: center;
+            padding: 0 2px;
+        }
+
+        .zoom-fit-text {
+            display: inline;
+        }
+
+        /* Painel de Medidas e Propriedades (Direita no PC) */
+        .metrics-panel {
+            width: 280px;
+            background-color: var(--bg-panel);
+            border-left: 1px solid var(--border-color);
+            padding: 14px 14px var(--dock-clearance) 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            overflow-y: auto;
+            flex-shrink: 0;
+            z-index: 15;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .metric-card {
+            background-color: var(--bg-canvas);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .metric-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .metric-value {
+            font-family: var(--font-mono);
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--accent-blue);
+        }
+
+        .metric-value.amber { color: var(--accent-amber); }
+        .metric-value.green { color: var(--accent-green); }
+        .metric-value.red { color: var(--accent-red); }
+
+        .inspector-box {
+            background-color: var(--bg-card);
+            border: 1px solid #475569;
+            border-radius: var(--radius-md);
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .inspector-empty {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 12px;
+            padding: 16px 8px;
+            line-height: 1.5;
+        }
+
+        .slider-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: var(--bg-canvas);
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--accent-blue);
+            cursor: pointer;
+            border: 2px solid #fff;
+        }
+
+        .comp-telemetry {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            background-color: var(--bg-canvas);
+            padding: 8px;
+            border-radius: var(--radius-sm);
+            text-align: center;
+        }
+
+        .tele-item span:first-child {
+            display: block;
+            font-size: 10px;
+            color: var(--text-secondary);
+        }
+
+        .tele-item span:last-child {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .inspector-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .inspector-actions .btn {
+            flex: 1;
+            justify-content: center;
+            padding: 8px;
+            border-radius: var(--radius-sm);
+        }
+
+        .inspector-close-btn {
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            color: var(--text-secondary);
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .inspector-close-btn:hover {
+            color: #fff;
+            border-color: var(--accent-red);
+            background: rgba(239, 68, 68, 0.25);
+        }
+
+        /* ==========================================================================
+           6. MODAIS (AJUDA E MINI TUTORIAL INTERATIVO EM 5 PASSOS)
+           ========================================================================== */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(2, 6, 23, 0.8);
+            backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 120;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+            animation: fadeInModal 0.18s ease;
+        }
+
+        @keyframes fadeInModal {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-card {
+            background: linear-gradient(180deg, #1e293b 0%, #151e2e 100%);
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            border-radius: 16px;
+            max-width: 540px;
+            width: 100%;
+            max-height: 85vh;
+            overflow-y: auto;
+            padding: 20px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        .modal-header h2 {
+            font-size: 18px;
+            color: var(--accent-blue);
+        }
+
+        .help-section h3 {
+            font-size: 14px;
+            color: var(--accent-amber);
+            margin-bottom: 4px;
+        }
+
+        .help-section p, .help-section li {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .help-section ul {
+            padding-left: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        /* Estilos do Mini Tutorial em 5 Passos */
+        .tutorial-step-box {
+            background-color: rgba(11, 17, 32, 0.72);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-height: 155px;
+        }
+
+        .tutorial-step-tag {
+            display: inline-flex;
+            align-self: flex-start;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.16);
+            color: var(--accent-blue);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+        }
+
+        .tutorial-step-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .tutorial-step-desc {
+            font-size: 13.5px;
+            line-height: 1.55;
+            color: var(--text-secondary);
+        }
+
+        .tutorial-dots {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 4px 0;
+        }
+
+        .tut-dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            border: 1px solid rgba(148, 163, 184, 0.45);
+            background-color: var(--bg-card);
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .tut-dot:hover {
+            border-color: var(--accent-blue);
+            transform: scale(1.15);
+        }
+
+        .tut-dot.active {
+            width: 26px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple));
+            border-color: #fff;
+        }
+
+        .tutorial-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .tutorial-footer .btn {
+            min-height: 40px;
+            padding: 8px 14px;
+        }
+
+        /* ==========================================================================
+           7. RESPONSIVIDADE MOBILE (MEDIA QUERIES <= 900px)
+           ========================================================================== */
+        @media (max-width: 900px) {
+            :root {
+                --dock-clearance: 60px;
+            }
+
+            /* 1. Cabeçalho compacto com chip de status integrado */
+            .top-header {
+                padding: 6px 12px;
+            }
+
+            .brand {
+                gap: 8px;
+            }
+
+            .brand-icon {
+                width: 26px;
+                height: 26px;
+                font-size: 13px;
+                border-radius: 7px;
+            }
+
+            .brand-title {
+                font-size: 14px;
+            }
+
+            .brand-subtitle {
+                display: none;
+            }
+
+            .header-status-chip {
+                display: inline-flex;
+            }
+
+            /* Esconder selo grande de status e dica sobre o canvas no mobile */
+            .status-overlay,
+            .hint-pill {
+                display: none !important;
+            }
+
+            /* 2. Barra de zoom discreta logo abaixo do cabeçalho */
+            .zoom-toolbar {
+                top: 8px;
+                right: 8px;
+                padding: 3px 6px;
+                gap: 3px;
+            }
+
+            .zoom-btn {
+                min-width: 28px;
+                height: 30px;
+                padding: 0 7px;
+                font-size: 12px;
+            }
+
+            .zoom-level-label {
+                font-size: 11px;
+                min-width: 38px;
+            }
+
+            .zoom-fit-text {
+                display: none;
+            }
+
+            .workspace {
+                flex-direction: column;
+                padding-bottom: var(--dock-clearance);
+            }
+
+            /* 6. Mais altura para o circuito no celular (>= 52% da tela) */
+            .canvas-wrapper {
+                order: 1;
+                flex: 1 1 auto;
+                min-height: 52vh;
+                padding-bottom: 0;
+            }
+
+            /* 3. Medidas em faixa única horizontal (4 colunas compactas) */
+            .metrics-panel {
+                order: 2;
+                width: 100%;
+                max-height: none;
+                border-left: none;
+                border-top: 1px solid var(--border-color);
+                padding: 6px 8px;
+                gap: 0;
+                overflow: visible;
+                flex-shrink: 0;
+            }
+
+            .metrics-panel > div:first-child .panel-heading {
+                display: none;
+            }
+
+            .metrics-grid {
+                grid-template-columns: repeat(4, 1fr);
+                gap: 4px;
+            }
+
+            .metric-card {
+                padding: 5px 4px;
+                gap: 1px;
+                align-items: center;
+                text-align: center;
+            }
+
+            .metric-label {
+                font-size: 9px;
+                letter-spacing: 0.2px;
+            }
+
+            .metric-value {
+                font-size: 12px;
+            }
+
+            /* 4. Inspetor de Componente Selecionado flutuante (folha inferior sobre o canvas) */
+            #inspectorSection {
+                position: fixed;
+                left: 8px;
+                right: 8px;
+                bottom: calc(var(--dock-clearance) + 54px);
+                z-index: 45;
+                margin: 0;
+            }
+
+            #inspectorSection > .panel-heading {
+                display: none;
+            }
+
+            #inspectorSection .inspector-box {
+                background: rgba(24, 34, 54, 0.94);
+                backdrop-filter: blur(14px);
+                -webkit-backdrop-filter: blur(14px);
+                border: 1px solid rgba(56, 189, 248, 0.45);
+                border-radius: 14px;
+                padding: 10px 12px;
+                gap: 8px;
+                box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.55);
+            }
+
+            #inspectorSection .comp-telemetry {
+                padding: 6px;
+            }
+
+            #inspectorSection .inspector-actions .btn {
+                min-height: 36px;
+                padding: 6px 8px;
+            }
+
+            /* 5. Paleta mais enxuta no celular com fade lateral indicando rolagem */
+            .palette-panel {
+                order: 3;
+                width: 100%;
+                height: auto;
+                border-right: none;
+                border-top: 1px solid var(--border-color);
+                padding: 6px 18px 6px 8px;
+                flex-direction: row;
+                align-items: center;
+                overflow-x: auto;
+                overflow-y: hidden;
+                flex-shrink: 0;
+                -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 24px), transparent 100%);
+                mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 24px), transparent 100%);
+            }
+
+            .palette-panel .panel-heading {
+                display: none;
+            }
+
+            .component-list {
+                flex-direction: row;
+                gap: 6px;
+            }
+
+            .comp-item {
+                flex-direction: column;
+                padding: 5px 7px;
+                min-width: 60px;
+                text-align: center;
+                gap: 2px;
+            }
+
+            .comp-icon {
+                width: 22px;
+                height: 22px;
+                font-size: 13px;
+            }
+
+            .comp-desc {
+                display: none;
+            }
+
+            .comp-name {
+                font-size: 10.5px;
+            }
+
+            /* Barra flutuante única no celular: toque >= 44px + fade na borda direita */
+            .floating-dock {
+                bottom: 6px;
+                left: 6px;
+                right: 6px;
+                transform: none;
+                max-width: none;
+                justify-content: flex-start;
+                padding: 4px 24px 4px 8px;
+                gap: 5px;
+                -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 26px), transparent 100%);
+                mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 26px), transparent 100%);
+            }
+
+            .floating-dock .btn,
+            .floating-dock .example-chip {
+                min-height: 44px;
+                padding: 8px 12px;
+                font-size: 12px;
+            }
+        }
+
+        /* ==========================================================================
+           8. AJUSTE MOBILE: SEM SOBREPOSIÇÃO (tudo em fluxo + inspetor compacto no canvas)
+           ========================================================================== */
+        @media (max-width: 900px) {
+            :root {
+                --dock-clearance: 0px;
+            }
+
+            .workspace,
+            .canvas-wrapper {
+                padding-bottom: 0;
+            }
+
+            /* Barra inferior vira parte do layout (não flutua mais por cima de nada) */
+            .floating-dock {
+                position: static;
+                transform: none;
+                left: auto;
+                right: auto;
+                bottom: auto;
+                width: 100%;
+                max-width: none;
+                flex-shrink: 0;
+                border-radius: 0;
+                border: none;
+                border-top: 1px solid var(--border-color);
+                background: var(--bg-panel);
+                -webkit-backdrop-filter: none;
+                backdrop-filter: none;
+                box-shadow: none;
+                padding: 6px 28px calc(6px + env(safe-area-inset-bottom, 0px)) 8px;
+                justify-content: flex-start;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .floating-dock .btn,
+            .floating-dock .example-chip {
+                min-height: 40px;
+                padding: 6px 12px;
+                white-space: nowrap;
+                flex-shrink: 0;
+            }
+
+            /* Inspetor: cartão compacto dentro do canvas, colado embaixo */
+            #inspectorSection {
+                position: absolute;
+                left: 8px;
+                right: 8px;
+                bottom: 8px;
+                z-index: 14;
+                max-height: 45%;
+                overflow-y: auto;
+            }
+
+            #inspectorSection .inspector-box {
+                padding: 8px 10px;
+                gap: 0;
+                background: rgba(24, 34, 54, 0.96);
+            }
+
+            /* Grade: [título | Girar | Remover | ✕] / medidas / controle */
+            #inspectorContent {
+                display: grid !important;
+                grid-template-columns: minmax(0, 1fr) auto auto auto;
+                grid-auto-rows: auto;
+                gap: 6px;
+                align-items: center;
+            }
+
+            #inspectorContent > div:first-child,
+            #inspectorContent .inspector-actions {
+                display: contents !important;
+            }
+
+            #inspectorContent > div:first-child > div {
+                grid-row: 1;
+                grid-column: 1;
+                display: flex;
+                align-items: baseline;
+                gap: 6px;
+                overflow: hidden;
+            }
+
+            #inspectorContent #selCompTitle {
+                font-size: 13px !important;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            #inspectorContent #selCompType {
+                display: inline !important;
+                font-size: 10px !important;
+                white-space: nowrap;
+            }
+
+            #btnRotateComp   { grid-row: 1; grid-column: 2; }
+            #btnDeleteComp   { grid-row: 1; grid-column: 3; }
+            #btnCloseInspector { grid-row: 1; grid-column: 4; }
+
+            #btnRotateComp,
+            #btnDeleteComp {
+                min-height: 32px;
+                padding: 4px 9px;
+                font-size: 12px;
+                white-space: nowrap;
+            }
+
+            #inspectorContent .comp-telemetry {
+                grid-row: 2;
+                grid-column: 1 / -1;
+                padding: 4px 6px;
+                gap: 4px;
+            }
+
+            #inspectorContent .tele-item span:first-child {
+                font-size: 9px;
+            }
+
+            #inspectorContent .tele-item span:last-child {
+                font-size: 11.5px;
+            }
+
+            #sliderContainer {
+                grid-row: 3;
+                grid-column: 1 / -1;
+                flex-direction: row;
+                align-items: center;
+                gap: 10px;
+            }
+
+            #sliderContainer .slider-header {
+                flex-shrink: 0;
+                gap: 6px;
+                font-size: 11px;
+            }
+
+            #sliderContainer input[type="range"] {
+                flex: 1;
+                min-width: 0;
+            }
+
+            #btnInspectorSwitch {
+                grid-row: 4;
+                grid-column: 1 / -1;
+                min-height: 34px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Cabeçalho Limpo (Marca + Chip Compacto de Status no Mobile) -->
+    <header class="top-header">
+        <div class="brand">
+            <div class="brand-icon">⚡</div>
+            <div>
+                <div class="brand-title">EletroLab Canvas</div>
+                <span class="brand-subtitle">Simulador Interativo • Lei de Ohm (V = R · I)</span>
+            </div>
+        </div>
+        <div id="headerStatusChip" class="header-status-chip status-normal" aria-live="polite">
+            <span id="headerStatusDot">●</span>
+            <span id="headerStatusText">Ativo</span>
+        </div>
+    </header>
+
+    <!-- Área de Trabalho Principal -->
+    <main class="workspace">
+        <!-- Paleta de Componentes -->
+        <aside class="palette-panel">
+            <div class="panel-heading">
+                <span>Componentes</span>
+                <span style="font-size:10px; color:var(--accent-blue)">Toque / Arraste</span>
+            </div>
+            <div class="component-list" id="componentPalette">
+                <div class="comp-item active" data-tool="select">
+                    <div class="comp-icon">👆</div>
+                    <div class="comp-info">
+                        <span class="comp-name">Selecionar</span>
+                        <span class="comp-desc">Mover, editar e ligar</span>
+                    </div>
+                </div>
+                <div class="comp-item" data-tool="wire">
+                    <div class="comp-icon" style="color:#38bdf8">━</div>
+                    <div class="comp-info">
+                        <span class="comp-name">Fio Condutor</span>
+                        <span class="comp-desc">Arraste entre pontos</span>
+                    </div>
+                </div>
+                <div class="comp-item" data-tool="battery">
+                    <div class="comp-icon" style="color:#22c55e">🔋</div>
+                    <div class="comp-info">
+                        <span class="comp-name">Bateria DC</span>
+                        <span class="comp-desc">1,5V a 24V ajustável</span>
+                    </div>
+                </div>
+                <div class="comp-item" data-tool="resistor">
+                    <div class="comp-icon" style="color:#fbbf24">〰</div>
+                    <div class="comp-info">
+                        <span class="comp-name">Resistor</span>
+                        <span class="comp-desc">10Ω a 1000Ω</span>
+                    </div>
+                </div>
+                <div class="comp-item" data-tool="led">
+                    <div class="comp-icon" style="color:#ef4444">💡</div>
+                    <div class="comp-info">
+                        <span class="comp-name">LED</span>
+                        <span class="comp-desc">Diodo emissor de luz</span>
+                    </div>
+                </div>
+                <div class="comp-item" data-tool="lamp">
+                    <div class="comp-icon" style="color:#fde047">🔆</div>
+                    <div class="comp-info">
+                        <span class="comp-name">Lâmpada</span>
+                        <span class="comp-desc">Incandescente (50Ω)</span>
+                    </div>
+                </div>
+                <div class="comp-item" data-tool="switch">
+                    <div class="comp-icon" style="color:#a855f7">⏻</div>
+                    <div class="comp-info">
+                        <span class="comp-name">Interruptor</span>
+                        <span class="comp-desc">Clique para abrir/fechar</span>
+                    </div>
+                </div>
+                <div class="comp-item" data-tool="voltmeter">
+                    <div class="comp-icon" style="color:#38bdf8; font-weight:bold">V</div>
+                    <div class="comp-info">
+                        <span class="comp-name">Voltímetro</span>
+                        <span class="comp-desc">Mede tensão (paralelo)</span>
+                    </div>
+                </div>
+                <div class="comp-item" data-tool="ammeter">
+                    <div class="comp-icon" style="color:#f472b6; font-weight:bold">A</div>
+                    <div class="comp-info">
+                        <span class="comp-name">Amperímetro</span>
+                        <span class="comp-desc">Mede corrente (série)</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Área de Desenho (Canvas) -->
+        <section class="canvas-wrapper" id="canvasContainer">
+            <div class="status-overlay">
+                <div id="circuitStatusBadge" class="status-badge status-normal">
+                    <span id="statusDot">●</span>
+                    <span id="statusText">Circuito Ativo</span>
+                </div>
+                <div class="hint-pill" id="toolHint">
+                    Arraste na grade para inserir componentes ou arraste o fundo para mover a visão
+                </div>
+            </div>
+
+            <!-- Barra Flutuante de Zoom no Canto Superior Direito do Canvas -->
+            <div class="zoom-toolbar" id="zoomToolbar" aria-label="Controles de zoom e visualização">
+                <button type="button" id="btnZoomOut" class="zoom-btn" title="Diminuir zoom (−25%)">−</button>
+                <span id="zoomLevelText" class="zoom-level-label" title="Nível de zoom atual">100%</span>
+                <button type="button" id="btnZoomIn" class="zoom-btn" title="Aumentar zoom (+25%)">+</button>
+                <button type="button" id="btnZoomReset" class="zoom-btn" title="Restaurar zoom para 100%">100%</button>
+                <button type="button" id="btnFitCircuit" class="zoom-btn" title="Enquadrar circuito inteiro na tela">⛶<span class="zoom-fit-text"> Enquadrar</span></button>
+            </div>
+
+            <canvas id="circuitCanvas"></canvas>
+        </section>
+
+        <!-- Painel de Medidas ao Vivo -->
+        <aside class="metrics-panel">
+            <div>
+                <div class="panel-heading">Medidas Gerais (Ao Vivo)</div>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <span class="metric-label">Tensão Fonte</span>
+                        <span class="metric-value green" id="metricVoltage">0.00 V</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Corrente Total</span>
+                        <span class="metric-value" id="metricCurrent">0.00 A</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Resist. Equiv.</span>
+                        <span class="metric-value amber" id="metricResistance">∞ Ω</span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Potência Total</span>
+                        <span class="metric-value" id="metricPower">0.00 W</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Inspetor de Componente Selecionado (Oculto quando não há seleção) -->
+            <div id="inspectorSection" style="display: none;">
+                <div class="panel-heading">Componente Selecionado</div>
+                <div class="inspector-box" id="inspectorPanel">
+                    <div class="inspector-empty" id="inspectorEmpty" style="display: none;">
+                        Toque ou clique em qualquer componente no circuito para ajustar seus valores ou ver suas medições individuais.
+                    </div>
+                    <div id="inspectorContent" style="display: flex; flex-direction: column; gap: 10px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                            <div style="min-width:0;">
+                                <strong id="selCompTitle" style="font-size:14px; color:var(--accent-blue)">Resistor R1</strong>
+                                <span id="selCompType" style="display:block; font-size:11px; color:var(--text-secondary)">Passivo</span>
+                            </div>
+                            <button type="button" id="btnCloseInspector" class="inspector-close-btn" title="Fechar inspetor">✕</button>
+                        </div>
+
+                        <!-- Controle Slider Dinâmico -->
+                        <div class="slider-group" id="sliderContainer">
+                            <div class="slider-header">
+                                <span id="sliderLabel">Resistência:</span>
+                                <span id="sliderValueText" style="color:var(--accent-amber); font-family:var(--font-mono)">100 Ω</span>
+                            </div>
+                            <input type="range" id="compSlider" min="10" max="1000" step="10" value="100">
+                        </div>
+
+                        <!-- Botão de Interruptor se aplicável -->
+                        <button id="btnInspectorSwitch" class="btn btn-primary" style="display:none; justify-content:center;">
+                            Alternar Estado (Ligado/Desligado)
+                        </button>
+
+                        <!-- Telemetria Individual -->
+                        <div class="comp-telemetry">
+                            <div class="tele-item">
+                                <span>Tensão (V)</span>
+                                <span id="selVoltage">0.00 V</span>
+                            </div>
+                            <div class="tele-item">
+                                <span>Corrente (I)</span>
+                                <span id="selCurrent">0.00 A</span>
+                            </div>
+                            <div class="tele-item">
+                                <span>Potência (P)</span>
+                                <span id="selPower">0.00 W</span>
+                            </div>
+                        </div>
+
+                        <div class="inspector-actions">
+                            <button id="btnRotateComp" class="btn">↻ Girar</button>
+                            <button id="btnDeleteComp" class="btn btn-danger">🗑 Remover</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- BARRA ÚNICA FLUTUANTE INFERIOR (EXEMPLOS + AÇÕES + MINI TUTORIAL) -->
+    <nav class="floating-dock" id="floatingDock" aria-label="Barra única de exemplos e controles">
+        <button type="button" class="example-chip" data-example="simple">1. Simples</button>
+        <button type="button" class="example-chip" data-example="series">2. Série</button>
+        <button type="button" class="example-chip" data-example="parallel">3. Paralelo</button>
+        <button type="button" class="example-chip" data-example="switchLamp">4. Interruptor + Lâmpada</button>
+        <button type="button" class="example-chip danger-chip" data-example="short">5. Curto-Circuito</button>
+
+        <span class="dock-divider" aria-hidden="true"></span>
+
+        <button type="button" id="btnUndo" class="btn" title="Desfazer última ação">↩ Desfazer</button>
+        <button type="button" id="btnToggleSwitch" class="btn btn-primary" title="Alternar interruptor">🔌 Interruptor</button>
+        <button type="button" id="btnClear" class="btn btn-danger" title="Remover todos os componentes">🗑 Limpar</button>
+        <button type="button" id="btnHelp" class="btn" title="Instruções de uso">❓ Ajuda</button>
+        <button type="button" id="btnMiniTutorial" class="btn btn-tutorial" title="Abrir tutorial guiado em 5 passos">🎓 Mini tutorial</button>
+    </nav>
+</div>
+
+<!-- Modal de Ajuda -->
+<div class="modal-backdrop" id="helpModal">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h2>📘 Como Usar o Simulador</h2>
+            <button id="btnCloseHelp" class="btn">✕ Fechar</button>
+        </div>
+        <div class="help-section">
+            <h3>1. Montando o Circuito</h3>
+            <ul>
+                <li>Escolha um componente na paleta (<strong>Bateria, Resistor, LED, Lâmpada, Interruptor, Fio, Voltímetro ou Amperímetro</strong>).</li>
+                <li><strong>No PC ou Celular:</strong> Toque/clique e arraste de um ponto da grade até outro para inserir o componente conectado entre os dois terminais.</li>
+                <li>Ou simplesmente dê um toque/clique na grade para inserir o componente no tamanho padrão.</li>
+            </ul>
+        </div>
+        <div class="help-section">
+            <h3>2. Editando e Interagindo</h3>
+            <ul>
+                <li>Use a ferramenta <strong>Selecionar</strong> para tocar em um componente e abrir seu painel de ajuste (tensão da bateria de 1,5V a 24V ou resistência em Ohms).</li>
+                <li>Toque diretamente sobre um <strong>Interruptor</strong> (ou use o botão na barra inferior) para abrir ou fechar o circuito.</li>
+                <li>Conecte os terminais formando um caminho fechado entre o polo positivo (+) e negativo (-) da bateria para ver a corrente fluir!</li>
+            </ul>
+        </div>
+        <div class="help-section">
+            <h3>3. Lei de Ohm e Diagnósticos</h3>
+            <ul>
+                <li><strong>Circuito Aberto:</strong> Quando não há caminho fechado ou o interruptor está aberto (Corrente = 0 A).</li>
+                <li><strong>Curto-Circuito:</strong> Se o polo positivo da bateria for ligado diretamente ao negativo sem resistência, um alerta visual de perigo será exibido.</li>
+                <li><strong>Medidores:</strong> Ligue o <em>Voltímetro</em> em paralelo com um componente e o <em>Amperímetro</em> em série no caminho da corrente.</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Mini Tutorial Interativo (5 Passos) -->
+<div class="modal-backdrop" id="tutorialModal" role="dialog" aria-modal="true" aria-labelledby="tutorialModalTitle">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h2 id="tutorialModalTitle">🎓 Mini Tutorial • EletroLab</h2>
+            <button type="button" id="btnCloseTutorial" class="btn">✕ Fechar</button>
+        </div>
+
+        <div class="tutorial-step-box">
+            <span class="tutorial-step-tag" id="tutStepBadge">Passo 1 de 5</span>
+            <h3 class="tutorial-step-title" id="tutStepTitle">Exemplo pronto</h3>
+            <p class="tutorial-step-desc" id="tutStepDesc">
+                Use os botões numerados de 1 a 5 na barra flutuante inferior para carregar um circuito funcional completo com apenas um clique.
+            </p>
+        </div>
+
+        <div class="tutorial-dots" id="tutDotsContainer" aria-label="Progresso do tutorial">
+            <button type="button" class="tut-dot active" data-step="0" aria-label="Ir para passo 1"></button>
+            <button type="button" class="tut-dot" data-step="1" aria-label="Ir para passo 2"></button>
+            <button type="button" class="tut-dot" data-step="2" aria-label="Ir para passo 3"></button>
+            <button type="button" class="tut-dot" data-step="3" aria-label="Ir para passo 4"></button>
+            <button type="button" class="tut-dot" data-step="4" aria-label="Ir para passo 5"></button>
+        </div>
+
+        <div class="tutorial-footer">
+            <button type="button" id="btnTutPrev" class="btn">← Voltar</button>
+            <button type="button" id="btnTutLoadSimple" class="btn btn-primary" style="display:none;">⚡ Carregar exemplo simples</button>
+            <button type="button" id="btnTutNext" class="btn btn-primary">Próximo →</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * SIMULADOR DE CIRCUITOS ELÉTRICOS - MOTOR FÍSICO (ANÁLISE NODAL) & RENDERER
+ * ============================================================================
+ */
+(function() {
+    'use strict';
+
+    // ========================================================================
+    // 1. CONFIGURAÇÕES E ESTADO GLOBAL
+    // ========================================================================
+    const GRID_SIZE = 44; // Tamanho da célula da grade em pixels
+    const MIN_ZOOM = 0.5;
+    const MAX_ZOOM = 2.0;
+    const ZOOM_STEP = 0.25;
+
+    const state = {
+        components: [],         // Lista de componentes no circuito
+        selectedId: null,       // ID do componente selecionado
+        activeTool: 'select',   // Ferramenta atual da paleta
+        activeExample: 'simple',
+        history: [],            // Pilha para desfazer (Undo)
+        
+        // Câmera (Zoom e Pan para área ampla de montagem)
+        camera: {
+            zoom: 1.0,
+            panX: 0,
+            panY: 0
+        },
+
+        // Estado de interação (Mouse / Touch)
+        isDragging: false,
+        isPanning: false,
+        panStartScreen: null,
+        panStartCamera: null,
+        dragStartGrid: null,
+        dragCurrentGrid: null,
+        draggingCompId: null,
+        dragOffsetGrid: null,
+
+        // Pinça (2 dedos no celular)
+        isPinching: false,
+        pinchStartDist: 0,
+        pinchStartZoom: 1.0,
+        pinchCenterScreen: null,
+
+        // Resultados da simulação física
+        sim: {
+            status: 'open',     // 'normal', 'open', 'short'
+            totalVoltage: 0,
+            totalCurrent: 0,
+            eqResistance: Infinity,
+            totalPower: 0,
+            nodeVoltages: {}
+        },
+
+        // Animação
+        animOffset: 0,
+        lastTime: 0
+    };
+
+    let nextCompId = 1;
+
+    // ========================================================================
+    // 2. REFERÊNCIAS DO DOM (VERIFICADAS)
+    // ========================================================================
+    const canvas = document.getElementById('circuitCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasContainer = document.getElementById('canvasContainer');
+
+    // Controles de Zoom e Enquadramento
+    const btnZoomOut = document.getElementById('btnZoomOut');
+    const btnZoomIn = document.getElementById('btnZoomIn');
+    const btnZoomReset = document.getElementById('btnZoomReset');
+    const btnFitCircuit = document.getElementById('btnFitCircuit');
+    const zoomLevelText = document.getElementById('zoomLevelText');
+
+    const btnUndo = document.getElementById('btnUndo');
+    const btnToggleSwitch = document.getElementById('btnToggleSwitch');
+    const btnClear = document.getElementById('btnClear');
+    const btnHelp = document.getElementById('btnHelp');
+    const helpModal = document.getElementById('helpModal');
+    const btnCloseHelp = document.getElementById('btnCloseHelp');
+
+    // Referências do Mini Tutorial
+    const btnMiniTutorial = document.getElementById('btnMiniTutorial');
+    const tutorialModal = document.getElementById('tutorialModal');
+    const btnCloseTutorial = document.getElementById('btnCloseTutorial');
+    const tutStepBadge = document.getElementById('tutStepBadge');
+    const tutStepTitle = document.getElementById('tutStepTitle');
+    const tutStepDesc = document.getElementById('tutStepDesc');
+    const tutDotsContainer = document.getElementById('tutDotsContainer');
+    const btnTutPrev = document.getElementById('btnTutPrev');
+    const btnTutNext = document.getElementById('btnTutNext');
+    const btnTutLoadSimple = document.getElementById('btnTutLoadSimple');
+
+    const statusBadge = document.getElementById('circuitStatusBadge');
+    const statusText = document.getElementById('statusText');
+    const headerStatusChip = document.getElementById('headerStatusChip');
+    const headerStatusText = document.getElementById('headerStatusText');
+    const toolHint = document.getElementById('toolHint');
+
+    // Métricas Globais
+    const metricVoltage = document.getElementById('metricVoltage');
+    const metricCurrent = document.getElementById('metricCurrent');
+    const metricResistance = document.getElementById('metricResistance');
+    const metricPower = document.getElementById('metricPower');
+
+    // Inspetor de Componente
+    const inspectorSection = document.getElementById('inspectorSection');
+    const inspectorEmpty = document.getElementById('inspectorEmpty');
+    const inspectorContent = document.getElementById('inspectorContent');
+    const btnCloseInspector = document.getElementById('btnCloseInspector');
+    const selCompTitle = document.getElementById('selCompTitle');
+    const selCompType = document.getElementById('selCompType');
+    const sliderContainer = document.getElementById('sliderContainer');
+    const sliderLabel = document.getElementById('sliderLabel');
+    const sliderValueText = document.getElementById('sliderValueText');
+    const compSlider = document.getElementById('compSlider');
+    const btnInspectorSwitch = document.getElementById('btnInspectorSwitch');
+    const selVoltage = document.getElementById('selVoltage');
+    const selCurrent = document.getElementById('selCurrent');
+    const selPower = document.getElementById('selPower');
+    const btnRotateComp = document.getElementById('btnRotateComp');
+    const btnDeleteComp = document.getElementById('btnDeleteComp');
+
+    // ========================================================================
+    // 3. DEFINIÇÃO DOS COMPONENTES E UTILITÁRIOS
+    // ========================================================================
+    const COMP_DEFS = {
+        wire:      { name: 'Fio',         prefix: 'F', defaultVal: 0.001, unit: 'Ω',  adjustable: false },
+        battery:   { name: 'Bateria',     prefix: 'B', defaultVal: 9.0,   unit: 'V',  adjustable: true, min: 1.5, max: 24, step: 0.5 },
+        resistor:  { name: 'Resistor',    prefix: 'R', defaultVal: 100,   unit: 'Ω',  adjustable: true, min: 10,  max: 1000, step: 10 },
+        led:       { name: 'LED',         prefix: 'D', defaultVal: 120,   unit: 'Ω',  adjustable: false },
+        lamp:      { name: 'Lâmpada',     prefix: 'L', defaultVal: 50,    unit: 'Ω',  adjustable: true, min: 10,  max: 500, step: 10 },
+        switch:    { name: 'Interruptor', prefix: 'S', defaultVal: 0.001, unit: 'Ω',  adjustable: false },
+        voltmeter: { name: 'Voltímetro',  prefix: 'V', defaultVal: 1e7,   unit: 'Ω',  adjustable: false },
+        ammeter:   { name: 'Amperímetro', prefix: 'A', defaultVal: 0.001, unit: 'Ω',  adjustable: false }
+    };
+
+    function createComponent(type, x1, y1, x2, y2, customValue = null, isClosed = true) {
+        const def = COMP_DEFS[type];
+        const count = state.components.filter(c => c.type === type).length + 1;
+        return {
+            id: 'comp_' + (nextCompId++),
+            type: type,
+            label: def.prefix + count,
+            x1: x1,
+            y1: y1,
+            x2: x2,
+            y2: y2,
+            value: customValue !== null ? customValue : def.defaultVal,
+            isClosed: isClosed,
+            voltageDrop: 0,
+            current: 0,
+            power: 0,
+            brightness: 0
+        };
+    }
+
+    function saveHistory() {
+        const snapshot = JSON.stringify(state.components);
+        state.history.push(snapshot);
+        if (state.history.length > 30) state.history.shift();
+    }
+
+    function undo() {
+        if (state.history.length === 0) return;
+        const previous = JSON.parse(state.history.pop());
+        state.components = previous;
+        state.activeExample = null;
+        if (!state.components.some(c => c.id === state.selectedId)) {
+            state.selectedId = null;
+        }
+        updateExampleChipsUI();
+        runSimulation();
+        updateInspectorUI();
+    }
+
+    // ========================================================================
+    // 4. SOLUCIONADOR FÍSICO DE CIRCUITOS (ANÁLISE NODAL MODIFICADA - MNA)
+    // ========================================================================
+    function runSimulation() {
+        const comps = state.components;
+
+        comps.forEach(c => {
+            c.voltageDrop = 0;
+            c.current = 0;
+            c.power = 0;
+            c.brightness = 0;
+        });
+
+        const batteries = comps.filter(c => c.type === 'battery');
+        if (batteries.length === 0) {
+            state.sim = {
+                status: 'open',
+                totalVoltage: 0,
+                totalCurrent: 0,
+                eqResistance: Infinity,
+                totalPower: 0,
+                nodeVoltages: {}
+            };
+            updateMetricsUI();
+            return;
+        }
+
+        const nodeMap = new Map();
+        let nodeCount = 0;
+
+        function getNodeIndex(gx, gy) {
+            const key = `${gx},${gy}`;
+            if (!nodeMap.has(key)) {
+                nodeMap.set(key, nodeCount++);
+            }
+            return nodeMap.get(key);
+        }
+
+        comps.forEach(c => {
+            c.n1 = getNodeIndex(c.x1, c.y1);
+            c.n2 = getNodeIndex(c.x2, c.y2);
+        });
+
+        let isShortCircuit = false;
+        const mainBat = batteries[0];
+
+        function hasZeroOhmPath(startNode, targetNode) {
+            const visited = new Set([startNode]);
+            const queue = [startNode];
+            while (queue.length > 0) {
+                const curr = queue.shift();
+                if (curr === targetNode) return true;
+                for (const c of comps) {
+                    if (c.type === 'battery') continue;
+                    if (c.type === 'switch' && !c.isClosed) continue;
+                    const effR = getEffectiveResistance(c);
+                    if (effR < 0.5) {
+                        let neighbor = null;
+                        if (c.n1 === curr) neighbor = c.n2;
+                        else if (c.n2 === curr) neighbor = c.n1;
+                        if (neighbor !== null && !visited.has(neighbor)) {
+                            visited.add(neighbor);
+                            queue.push(neighbor);
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        for (const bat of batteries) {
+            if (bat.n1 === bat.n2 || hasZeroOhmPath(bat.n1, bat.n2)) {
+                isShortCircuit = true;
+                break;
+            }
+        }
+
+        const numBats = batteries.length;
+        const size = nodeCount + numBats;
+        const A = Array.from({ length: size }, () => new Float64Array(size));
+        const z = new Float64Array(size);
+
+        const G_MIN = 1e-11;
+        for (let i = 0; i < nodeCount; i++) {
+            A[i][i] += G_MIN;
+        }
+
+        comps.forEach(c => {
+            if (c.type === 'battery') return;
+            const R = getEffectiveResistance(c);
+            if (!isFinite(R) || R <= 0) return;
+            const G = 1.0 / R;
+            const u = c.n1;
+            const v = c.n2;
+            A[u][u] += G;
+            A[v][v] += G;
+            A[u][v] -= G;
+            A[v][u] -= G;
+        });
+
+        batteries.forEach((bat, idx) => {
+            const row = nodeCount + idx;
+            const nNeg = bat.n1;
+            const nPos = bat.n2;
+            const rInt = isShortCircuit ? 0.05 : 1e-4;
+
+            A[nPos][row] += 1;
+            A[nNeg][row] -= 1;
+            A[row][nPos] += 1;
+            A[row][nNeg] -= 1;
+            A[row][row] -= rInt;
+
+            z[row] = bat.value;
+        });
+
+        const groundNode = mainBat.n1;
+        for (let j = 0; j < size; j++) {
+            A[groundNode][j] = 0;
+            A[j][groundNode] = 0;
+        }
+        A[groundNode][groundNode] = 1;
+        z[groundNode] = 0;
+
+        const x = solveLinearSystem(A, z);
+
+        let totalBatCurrent = 0;
+        let totalBatPower = 0;
+
+        batteries.forEach((bat, idx) => {
+            const iBat = Math.abs(x[nodeCount + idx] || 0);
+            bat.voltageDrop = bat.value;
+            bat.current = iBat;
+            bat.power = bat.value * iBat;
+            totalBatCurrent += iBat;
+            totalBatPower += bat.power;
+        });
+
+        comps.forEach(c => {
+            if (c.type === 'battery') return;
+            const v1 = x[c.n1] || 0;
+            const v2 = x[c.n2] || 0;
+            const vDiff = v1 - v2;
+            const R = getEffectiveResistance(c);
+
+            c.voltageDrop = Math.abs(vDiff);
+            if (isFinite(R) && R > 0) {
+                c.current = vDiff / R;
+            } else {
+                c.current = 0;
+            }
+            c.power = Math.abs(c.voltageDrop * c.current);
+
+            if (c.type === 'led') {
+                const absI = Math.abs(c.current);
+                if (absI > 0.0005) {
+                    c.brightness = Math.min(1.5, absI / 0.025);
+                }
+            } else if (c.type === 'lamp') {
+                if (c.power > 0.01) {
+                    c.brightness = Math.min(1.5, Math.sqrt(c.power / 1.5));
+                }
+            }
+        });
+
+        const V_src = mainBat.value;
+        const I_tot = totalBatCurrent;
+        const R_eq = I_tot > 1e-5 ? (V_src / I_tot) : Infinity;
+
+        let status = 'normal';
+        if (isShortCircuit || I_tot > 5.0) {
+            status = 'short';
+        } else if (I_tot < 1e-4) {
+            status = 'open';
+        }
+
+        state.sim = {
+            status: status,
+            totalVoltage: V_src,
+            totalCurrent: I_tot,
+            eqResistance: R_eq,
+            totalPower: totalBatPower,
+            nodeVoltages: x
+        };
+
+        updateMetricsUI();
+        updateInspectorUI();
+    }
+
+    function getEffectiveResistance(comp) {
+        switch (comp.type) {
+            case 'wire':
+            case 'ammeter':
+                return 0.001;
+            case 'switch':
+                return comp.isClosed ? 0.001 : Infinity;
+            case 'voltmeter':
+                return 1e7;
+            case 'led':
+                return 120;
+            case 'resistor':
+            case 'lamp':
+                return comp.value;
+            default:
+                return 100;
+        }
+    }
+
+    function solveLinearSystem(A, b) {
+        const n = b.length;
+        const M = A.map((row, i) => {
+            const r = new Float64Array(n + 1);
+            r.set(row);
+            r[n] = b[i];
+            return r;
+        });
+
+        for (let k = 0; k < n; k++) {
+            let maxRow = k;
+            let maxVal = Math.abs(M[k][k]);
+            for (let i = k + 1; i < n; i++) {
+                if (Math.abs(M[i][k]) > maxVal) {
+                    maxVal = Math.abs(M[i][k]);
+                    maxRow = i;
+                }
+            }
+            if (maxVal < 1e-14) continue;
+
+            const temp = M[k];
+            M[k] = M[maxRow];
+            M[maxRow] = temp;
+
+            for (let i = k + 1; i < n; i++) {
+                const factor = M[i][k] / M[k][k];
+                for (let j = k; j <= n; j++) {
+                    M[i][j] -= factor * M[k][j];
+                }
+            }
+        }
+
+        const x = new Float64Array(n);
+        for (let i = n - 1; i >= 0; i--) {
+            let sum = M[i][n];
+            for (let j = i + 1; j < n; j++) {
+                sum -= M[i][j] * x[j];
+            }
+            x[i] = Math.abs(M[i][i]) > 1e-14 ? sum / M[i][i] : 0;
+        }
+        return x;
+    }
+
+    // ========================================================================
+    // 5. ATUALIZAÇÃO DA INTERFACE (MÉTRICAS E INSPETOR)
+    // ========================================================================
+    function formatSI(val, unit, highPrecisionSmall = false) {
+        if (!isFinite(val)) return '∞ ' + unit;
+        const abs = Math.abs(val);
+        if (abs === 0) return '0.00 ' + unit;
+        if (highPrecisionSmall && abs < 1) {
+            return val.toFixed(3) + ' ' + unit;
+        }
+        if (abs < 0.001) return (val * 1e6).toFixed(1) + ' µ' + unit;
+        if (abs < 1) return (val * 1000).toFixed(1) + ' m' + unit;
+        if (abs >= 1000) return (val / 1000).toFixed(2) + ' k' + unit;
+        return val.toFixed(2) + ' ' + unit;
+    }
+
+    function updateMetricsUI() {
+        const { status, totalVoltage, totalCurrent, eqResistance, totalPower } = state.sim;
+
+        metricVoltage.textContent = totalVoltage.toFixed(2) + ' V';
+        metricCurrent.textContent = formatSI(totalCurrent, 'A');
+        metricResistance.textContent = status === 'short'
+            ? formatSI(eqResistance, 'Ω', true) + ' (!)'
+            : formatSI(eqResistance, 'Ω', true);
+        metricPower.textContent = formatSI(totalPower, 'W');
+
+        statusBadge.className = 'status-badge';
+        headerStatusChip.className = 'header-status-chip';
+        if (status === 'short') {
+            statusBadge.classList.add('status-short');
+            statusText.textContent = '⚠️ PERIGO: CURTO-CIRCUITO DETECTADO!';
+            headerStatusChip.classList.add('status-short');
+            headerStatusText.textContent = '⚠ Curto';
+            metricCurrent.className = 'metric-value red';
+        } else if (status === 'open') {
+            statusBadge.classList.add('status-open');
+            statusText.textContent = 'Circuito Aberto (Corrente Zero)';
+            headerStatusChip.classList.add('status-open');
+            headerStatusText.textContent = 'Aberto';
+            metricCurrent.className = 'metric-value amber';
+        } else {
+            statusBadge.classList.add('status-normal');
+            statusText.textContent = 'Circuito Fechado • Fluxo Ativo';
+            headerStatusChip.classList.add('status-normal');
+            headerStatusText.textContent = 'Ativo';
+            metricCurrent.className = 'metric-value';
+        }
+    }
+
+    function updateInspectorUI() {
+        const comp = state.components.find(c => c.id === state.selectedId);
+        if (!comp) {
+            inspectorSection.style.display = 'none';
+            inspectorEmpty.style.display = 'none';
+            inspectorContent.style.display = 'none';
+            return;
+        }
+
+        inspectorSection.style.display = 'block';
+        inspectorEmpty.style.display = 'none';
+        inspectorContent.style.display = 'flex';
+
+        const def = COMP_DEFS[comp.type];
+        selCompTitle.textContent = `${def.name} (${comp.label})`;
+        selCompType.textContent = comp.type === 'switch'
+            ? (comp.isClosed ? 'Estado: FECHADO (Ligado)' : 'Estado: ABERTO (Desligado)')
+            : def.name;
+
+        if (def.adjustable) {
+            sliderContainer.style.display = 'flex';
+            sliderLabel.textContent = comp.type === 'battery' ? 'Tensão:' : 'Resistência:';
+            sliderValueText.textContent = `${comp.value} ${def.unit}`;
+            compSlider.min = def.min;
+            compSlider.max = def.max;
+            compSlider.step = def.step;
+            compSlider.value = comp.value;
+        } else {
+            sliderContainer.style.display = 'none';
+        }
+
+        btnInspectorSwitch.style.display = comp.type === 'switch' ? 'flex' : 'none';
+        if (comp.type === 'switch') {
+            btnInspectorSwitch.textContent = comp.isClosed ? '🔴 Abrir Interruptor (Desligar)' : '🟢 Fechar Interruptor (Ligar)';
+        }
+
+        selVoltage.textContent = formatSI(comp.voltageDrop, 'V');
+        selCurrent.textContent = formatSI(Math.abs(comp.current), 'A');
+        selPower.textContent = formatSI(comp.power, 'W');
+    }
+
+    function updateExampleChipsUI() {
+        document.querySelectorAll('.example-chip').forEach(chip => {
+            chip.classList.toggle('active-ex', chip.dataset.example === state.activeExample);
+        });
+    }
+
+    // ========================================================================
+    // 6. CÂMERA (ZOOM / PAN) E RENDERIZAÇÃO NO CANVAS
+    // ========================================================================
+    function resizeCanvas() {
+        const rect = canvasContainer.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function updateZoomUI() {
+        zoomLevelText.textContent = Math.round(state.camera.zoom * 100) + '%';
+    }
+
+    function setZoomAtPoint(newZoom, screenX, screenY) {
+        const clamped = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(newZoom * 100) / 100));
+        const rect = canvas.getBoundingClientRect();
+        const cx = screenX !== undefined ? screenX : rect.width / 2;
+        const cy = screenY !== undefined ? screenY : rect.height / 2;
+
+        // Ponto do mundo sob o cursor antes do zoom
+        const worldX = (cx - state.camera.panX) / state.camera.zoom;
+        const worldY = (cy - state.camera.panY) / state.camera.zoom;
+
+        state.camera.zoom = clamped;
+        state.camera.panX = cx - worldX * clamped;
+        state.camera.panY = cy - worldY * clamped;
+
+        updateZoomUI();
+    }
+
+    function resetZoom() {
+        const rect = canvas.getBoundingClientRect();
+        setZoomAtPoint(1.0, rect.width / 2, rect.height / 2);
+    }
+
+    function fitCircuitToScreen() {
+        const rect = canvas.getBoundingClientRect();
+        const viewW = rect.width;
+        const viewH = rect.height;
+
+        if (state.components.length === 0) {
+            state.camera.zoom = 1.0;
+            state.camera.panX = 0;
+            state.camera.panY = 0;
+            updateZoomUI();
+            return;
+        }
+
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        state.components.forEach(c => {
+            const p1 = gridToPixel(c.x1, c.y1);
+            const p2 = gridToPixel(c.x2, c.y2);
+            minX = Math.min(minX, p1.x, p2.x);
+            minY = Math.min(minY, p1.y, p2.y);
+            maxX = Math.max(maxX, p1.x, p2.x);
+            maxY = Math.max(maxY, p1.y, p2.y);
+        });
+
+        const margin = window.innerWidth <= 900 ? 40 : 72;
+        const boxW = Math.max(GRID_SIZE * 2, (maxX - minX) + margin * 2);
+        const boxH = Math.max(GRID_SIZE * 2, (maxY - minY) + margin * 2);
+
+        const rawZoom = Math.min(viewW / boxW, viewH / boxH);
+        const targetZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(rawZoom * 20) / 20));
+
+        const centerX = (minX + maxX) / 2;
+        const centerY = (minY + maxY) / 2;
+
+        state.camera.zoom = targetZoom;
+        state.camera.panX = (viewW / 2) - centerX * targetZoom;
+        state.camera.panY = (viewH / 2) - centerY * targetZoom;
+
+        updateZoomUI();
+    }
+
+    function screenToWorld(sx, sy) {
+        return {
+            x: (sx - state.camera.panX) / state.camera.zoom,
+            y: (sy - state.camera.panY) / state.camera.zoom
+        };
+    }
+
+    function gridToPixel(gx, gy) {
+        return { x: gx * GRID_SIZE, y: gy * GRID_SIZE };
+    }
+
+    function pixelToGrid(px, py) {
+        return {
+            gx: Math.round(px / GRID_SIZE),
+            gy: Math.round(py / GRID_SIZE)
+        };
+    }
+
+    function drawGrid(width, height) {
+        ctx.fillStyle = '#0b1120';
+        ctx.fillRect(0, 0, width, height);
+
+        const zoom = state.camera.zoom;
+        const step = GRID_SIZE * zoom;
+        const offsetX = ((state.camera.panX % step) + step) % step;
+        const offsetY = ((state.camera.panY % step) + step) % step;
+
+        ctx.strokeStyle = '#131c31';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = offsetX; x <= width; x += step) {
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, height);
+        }
+        for (let y = offsetY; y <= height; y += step) {
+            ctx.moveTo(0, y);
+            ctx.lineTo(width, y);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = '#26354d';
+        const dotRadius = Math.max(1.4, 2 * zoom);
+        for (let x = offsetX; x <= width; x += step) {
+            for (let y = offsetY; y <= height; y += step) {
+                ctx.beginPath();
+                ctx.arc(x, y, dotRadius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+    }
+
+    function drawComponent(comp) {
+        const p1 = gridToPixel(comp.x1, comp.y1);
+        const p2 = gridToPixel(comp.x2, comp.y2);
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy);
+        const angle = Math.atan2(dy, dx);
+        const isSelected = comp.id === state.selectedId;
+
+        ctx.save();
+
+        if (isSelected) {
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+            ctx.lineWidth = 18;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+        }
+
+        const bodyHalf = Math.min(26, len * 0.35);
+        const midX = (p1.x + p2.x) / 2;
+        const midY = (p1.y + p2.y) / 2;
+
+        ctx.strokeStyle = state.sim.status === 'short' && Math.abs(comp.current) > 1
+            ? '#ef4444'
+            : (comp.type === 'wire' ? '#38bdf8' : '#94a3b8');
+        ctx.lineWidth = comp.type === 'wire' ? 4 : 3;
+        ctx.lineCap = 'round';
+
+        if (comp.type === 'wire') {
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+        } else {
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(midX - Math.cos(angle) * bodyHalf, midY - Math.sin(angle) * bodyHalf);
+            ctx.moveTo(midX + Math.cos(angle) * bodyHalf, midY + Math.sin(angle) * bodyHalf);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+        }
+
+        ctx.save();
+        ctx.translate(midX, midY);
+        ctx.rotate(angle);
+
+        switch (comp.type) {
+            case 'battery':
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.moveTo(-6, -10);
+                ctx.lineTo(-6, 10);
+                ctx.stroke();
+
+                ctx.strokeStyle = '#22c55e';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(6, -18);
+                ctx.lineTo(6, 18);
+                ctx.stroke();
+
+                ctx.fillStyle = '#22c55e';
+                ctx.font = 'bold 12px sans-serif';
+                ctx.fillText('+', 10, -10);
+                ctx.fillStyle = '#94a3b8';
+                ctx.fillText('−', -18, -10);
+                break;
+
+            case 'resistor':
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = 3;
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                ctx.moveTo(-22, 0);
+                ctx.lineTo(-16, -9);
+                ctx.lineTo(-8, 9);
+                ctx.lineTo(0, -9);
+                ctx.lineTo(8, 9);
+                ctx.lineTo(16, -9);
+                ctx.lineTo(22, 0);
+                ctx.stroke();
+                break;
+
+            case 'led':
+                if (comp.brightness > 0.02) {
+                    const radius = 18 + comp.brightness * 28;
+                    const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, radius);
+                    grad.addColorStop(0, `rgba(255, 80, 80, ${Math.min(0.95, 0.4 + comp.brightness * 0.5)})`);
+                    grad.addColorStop(0.5, `rgba(239, 68, 68, ${Math.min(0.5, comp.brightness * 0.35)})`);
+                    grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.fillStyle = comp.brightness > 0.05 ? '#ff4d4d' : '#7f1d1d';
+                ctx.strokeStyle = '#fca5a5';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(-10, -11);
+                ctx.lineTo(10, 0);
+                ctx.lineTo(-10, 11);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(10, -11);
+                ctx.lineTo(10, 11);
+                ctx.stroke();
+                break;
+
+            case 'lamp':
+                if (comp.brightness > 0.02) {
+                    const radius = 20 + comp.brightness * 34;
+                    const grad = ctx.createRadialGradient(0, 0, 3, 0, 0, radius);
+                    grad.addColorStop(0, `rgba(254, 240, 138, ${Math.min(0.98, 0.45 + comp.brightness * 0.5)})`);
+                    grad.addColorStop(0.5, `rgba(250, 204, 21, ${Math.min(0.55, comp.brightness * 0.35)})`);
+                    grad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.fillStyle = comp.brightness > 0.05 ? '#fef08a' : '#1e293b';
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(0, 0, 15, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.strokeStyle = comp.brightness > 0.05 ? '#b45309' : '#64748b';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(-7, -7);
+                ctx.lineTo(7, 7);
+                ctx.moveTo(-7, 7);
+                ctx.lineTo(7, -7);
+                ctx.stroke();
+                break;
+
+            case 'switch':
+                ctx.fillStyle = '#a855f7';
+                ctx.beginPath();
+                ctx.arc(-14, 0, 4, 0, Math.PI * 2);
+                ctx.arc(14, 0, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = comp.isClosed ? '#22c55e' : '#f43f5e';
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.moveTo(-14, 0);
+                if (comp.isClosed) {
+                    ctx.lineTo(14, 0);
+                } else {
+                    ctx.lineTo(11, -15);
+                }
+                ctx.stroke();
+                break;
+
+            case 'voltmeter':
+            case 'ammeter':
+                const isVolt = comp.type === 'voltmeter';
+                ctx.fillStyle = '#0f172a';
+                ctx.strokeStyle = isVolt ? '#38bdf8' : '#f472b6';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(0, 0, 16, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.rotate(-angle);
+                ctx.fillStyle = isVolt ? '#38bdf8' : '#f472b6';
+                ctx.font = 'bold 14px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(isVolt ? 'V' : 'A', 0, 0);
+                break;
+        }
+
+        ctx.restore();
+
+        if (Math.abs(comp.current) > 1e-4 && !(comp.type === 'switch' && !comp.isClosed)) {
+            drawCurrentFlow(p1, p2, comp.current);
+        }
+
+        drawComponentLabel(comp, midX, midY, angle);
+
+        [p1, p2].forEach(pt => {
+            ctx.fillStyle = isSelected ? '#38bdf8' : '#e2e8f0';
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        });
+
+        ctx.restore();
+    }
+
+    function drawCurrentFlow(p1, p2, current) {
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 10) return;
+
+        const dir = current >= 0 ? 1 : -1;
+        const speed = Math.min(180, 25 + Math.abs(current) * 600);
+        const spacing = 22;
+        const shift = ((state.animOffset * speed * dir) % spacing + spacing) % spacing;
+
+        ctx.fillStyle = state.sim.status === 'short' ? '#fef08a' : '#38bdf8';
+        for (let d = shift; d < dist; d += spacing) {
+            const t = d / dist;
+            const x = p1.x + dx * t;
+            const y = p1.y + dy * t;
+            ctx.beginPath();
+            ctx.arc(x, y, 2.8, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    function drawComponentLabel(comp, midX, midY, angle) {
+        if (comp.type === 'wire') return;
+
+        const isVertical = Math.abs(Math.sin(angle)) > 0.7;
+        const offsetX = isVertical ? 26 : 0;
+        const offsetY = isVertical ? 0 : -24;
+
+        let text = '';
+        if (comp.type === 'battery') text = `${comp.value}V`;
+        else if (comp.type === 'resistor') text = `${comp.value}Ω`;
+        else if (comp.type === 'lamp') text = `${comp.value}Ω`;
+        else if (comp.type === 'switch') text = comp.isClosed ? 'ON' : 'OFF';
+        else if (comp.type === 'voltmeter') text = formatSI(comp.voltageDrop, 'V');
+        else if (comp.type === 'ammeter') text = formatSI(Math.abs(comp.current), 'A');
+        else if (comp.type === 'led') text = 'LED';
+
+        ctx.font = '600 11px -apple-system, sans-serif';
+        const textWidth = ctx.measureText(text).width;
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+        ctx.beginPath();
+        ctx.roundRect(midX + offsetX - textWidth / 2 - 5, midY + offsetY - 8, textWidth + 10, 16, 4);
+        ctx.fill();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, midX + offsetX, midY + offsetY);
+    }
+
+    function drawDragPreview() {
+        if (!state.isDragging || !state.dragStartGrid || !state.dragCurrentGrid) return;
+        if (state.activeTool === 'select') return;
+
+        const p1 = gridToPixel(state.dragStartGrid.gx, state.dragStartGrid.gy);
+        const p2 = gridToPixel(state.dragCurrentGrid.gx, state.dragCurrentGrid.gy);
+
+        ctx.save();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(p1.x, p1.y, 5, 0, Math.PI * 2);
+        ctx.arc(p2.x, p2.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function renderLoop(timestamp) {
+        if (!state.lastTime) state.lastTime = timestamp;
+        const dt = (timestamp - state.lastTime) / 1000;
+        state.lastTime = timestamp;
+        state.animOffset += dt;
+
+        const rect = canvasContainer.getBoundingClientRect();
+        drawGrid(rect.width, rect.height);
+
+        ctx.save();
+        ctx.translate(state.camera.panX, state.camera.panY);
+        ctx.scale(state.camera.zoom, state.camera.zoom);
+
+        state.components
+            .filter(c => c.type === 'wire')
+            .forEach(drawComponent);
+
+        state.components
+            .filter(c => c.type !== 'wire')
+            .forEach(drawComponent);
+
+        drawDragPreview();
+
+        ctx.restore();
+
+        requestAnimationFrame(renderLoop);
+    }
+
+    // ========================================================================
+    // 7. INTERAÇÃO POR MOUSE E TOQUE (COM ZOOM, PAN E PINÇA)
+    // ========================================================================
+    function getPointerCoords(evt) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+        const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+        return {
+            x: clientX - rect.left,
+            y: clientY - rect.top
+        };
+    }
+
+    function findComponentAt(wx, wy) {
+        const hitRadius = 20 / Math.max(0.75, state.camera.zoom);
+        for (let i = state.components.length - 1; i >= 0; i--) {
+            const c = state.components[i];
+            const p1 = gridToPixel(c.x1, c.y1);
+            const p2 = gridToPixel(c.x2, c.y2);
+            const dist = pointToSegmentDistance(wx, wy, p1.x, p1.y, p2.x, p2.y);
+            if (dist <= hitRadius) return c;
+        }
+        return null;
+    }
+
+    function pointToSegmentDistance(px, py, x1, y1, x2, y2) {
+        const l2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
+        if (l2 === 0) return Math.hypot(px - x1, py - y1);
+        let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+        t = Math.max(0, Math.min(1, t));
+        return Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1)));
+    }
+
+    function getTouchPinchInfo(touches) {
+        const rect = canvas.getBoundingClientRect();
+        const t1 = touches[0];
+        const t2 = touches[1];
+        const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        const centerX = ((t1.clientX + t2.clientX) / 2) - rect.left;
+        const centerY = ((t1.clientY + t2.clientY) / 2) - rect.top;
+        return { dist, centerX, centerY };
+    }
+
+    function handlePointerDown(evt) {
+        // Suporte a gesto de pinça com 2 dedos no celular
+        if (evt.touches && evt.touches.length === 2) {
+            if (evt.cancelable) evt.preventDefault();
+            const pinch = getTouchPinchInfo(evt.touches);
+            state.isPinching = true;
+            state.isDragging = false;
+            state.isPanning = false;
+            state.pinchStartDist = Math.max(10, pinch.dist);
+            state.pinchStartZoom = state.camera.zoom;
+            state.pinchCenterScreen = { x: pinch.centerX, y: pinch.centerY };
+            return;
+        }
+
+        if (evt.button !== undefined && evt.button !== 0 && evt.button !== 1) return;
+        const screenPt = getPointerCoords(evt);
+        const worldPt = screenToWorld(screenPt.x, screenPt.y);
+        const gridPt = pixelToGrid(worldPt.x, worldPt.y);
+
+        // Botão do meio do mouse também faz pan direto
+        if (evt.button === 1) {
+            state.isPanning = true;
+            state.panStartScreen = screenPt;
+            state.panStartCamera = { x: state.camera.panX, y: state.camera.panY };
+            canvas.style.cursor = 'grabbing';
+            return;
+        }
+
+        state.isDragging = true;
+        state.dragStartGrid = gridPt;
+        state.dragCurrentGrid = gridPt;
+
+        if (state.activeTool === 'select') {
+            const hit = findComponentAt(worldPt.x, worldPt.y);
+            if (hit) {
+                state.selectedId = hit.id;
+                state.draggingCompId = hit.id;
+                state.isPanning = false;
+                state.dragOffsetGrid = {
+                    dx1: hit.x1 - gridPt.gx,
+                    dy1: hit.y1 - gridPt.gy,
+                    dx2: hit.x2 - gridPt.gx,
+                    dy2: hit.y2 - gridPt.gy
+                };
+                saveHistory();
+            } else {
+                // Arrastar fundo vazio com a ferramenta Selecionar move a visão (Pan)
+                state.selectedId = null;
+                state.draggingCompId = null;
+                state.isPanning = true;
+                state.panStartScreen = screenPt;
+                state.panStartCamera = { x: state.camera.panX, y: state.camera.panY };
+                canvas.style.cursor = 'grabbing';
+            }
+            updateInspectorUI();
+        }
+    }
+
+    function handlePointerMove(evt) {
+        if (state.isPinching && evt.touches && evt.touches.length === 2) {
+            if (evt.cancelable) evt.preventDefault();
+            const pinch = getTouchPinchInfo(evt.touches);
+            const scaleFactor = pinch.dist / state.pinchStartDist;
+            setZoomAtPoint(state.pinchStartZoom * scaleFactor, pinch.centerX, pinch.centerY);
+            return;
+        }
+
+        if (state.isPanning && state.panStartScreen && state.panStartCamera) {
+            if (evt.cancelable) evt.preventDefault();
+            const screenPt = getPointerCoords(evt);
+            state.camera.panX = state.panStartCamera.x + (screenPt.x - state.panStartScreen.x);
+            state.camera.panY = state.panStartCamera.y + (screenPt.y - state.panStartScreen.y);
+            return;
+        }
+
+        if (!state.isDragging) return;
+        if (evt.cancelable) evt.preventDefault();
+
+        const screenPt = getPointerCoords(evt);
+        const worldPt = screenToWorld(screenPt.x, screenPt.y);
+        const gridPt = pixelToGrid(worldPt.x, worldPt.y);
+        state.dragCurrentGrid = gridPt;
+
+        if (state.activeTool === 'select' && state.draggingCompId) {
+            const comp = state.components.find(c => c.id === state.draggingCompId);
+            if (comp && state.dragOffsetGrid) {
+                comp.x1 = gridPt.gx + state.dragOffsetGrid.dx1;
+                comp.y1 = gridPt.gy + state.dragOffsetGrid.dy1;
+                comp.x2 = gridPt.gx + state.dragOffsetGrid.dx2;
+                comp.y2 = gridPt.gy + state.dragOffsetGrid.dy2;
+                state.activeExample = null;
+                updateExampleChipsUI();
+                runSimulation();
+            }
+        }
+    }
+
+    function handlePointerUp(evt) {
+        if (state.isPinching && (!evt.touches || evt.touches.length < 2)) {
+            state.isPinching = false;
+            state.pinchCenterScreen = null;
+            return;
+        }
+
+        if (state.isPanning) {
+            state.isPanning = false;
+            state.panStartScreen = null;
+            state.panStartCamera = null;
+            state.isDragging = false;
+            canvas.style.cursor = state.activeTool === 'select' ? 'pointer' : 'crosshair';
+            return;
+        }
+
+        if (!state.isDragging) return;
+
+        const start = state.dragStartGrid;
+        const end = state.dragCurrentGrid;
+        const moved = start && end && (start.gx !== end.gx || start.gy !== end.gy);
+
+        if (state.activeTool === 'select') {
+            if (!moved && state.draggingCompId) {
+                const comp = state.components.find(c => c.id === state.draggingCompId);
+                if (comp && comp.type === 'switch') {
+                    comp.isClosed = !comp.isClosed;
+                    runSimulation();
+                    updateInspectorUI();
+                }
+            }
+        } else if (start && end) {
+            saveHistory();
+            let x1 = start.gx;
+            let y1 = start.gy;
+            let x2 = end.gx;
+            let y2 = end.gy;
+
+            if (!moved) {
+                x2 = x1 + 2;
+                y2 = y1;
+            }
+
+            const newComp = createComponent(state.activeTool, x1, y1, x2, y2);
+            state.components.push(newComp);
+            state.selectedId = newComp.id;
+            state.activeExample = null;
+            updateExampleChipsUI();
+            runSimulation();
+            updateInspectorUI();
+        }
+
+        state.isDragging = false;
+        state.dragStartGrid = null;
+        state.dragCurrentGrid = null;
+        state.draggingCompId = null;
+    }
+
+    // Ctrl + Roda do mouse para zoom centrado no cursor
+    canvas.addEventListener('wheel', (evt) => {
+        if (evt.ctrlKey || evt.metaKey) {
+            evt.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const sx = evt.clientX - rect.left;
+            const sy = evt.clientY - rect.top;
+            const delta = evt.deltaY < 0 ? 0.15 : -0.15;
+            setZoomAtPoint(state.camera.zoom + delta, sx, sy);
+        }
+    }, { passive: false });
+
+    canvas.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('mousemove', handlePointerMove);
+    window.addEventListener('mouseup', handlePointerUp);
+
+    canvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+    window.addEventListener('touchmove', handlePointerMove, { passive: false });
+    window.addEventListener('touchend', handlePointerUp);
+
+    // Eventos dos botões de Zoom e Enquadramento
+    btnZoomOut.addEventListener('click', () => {
+        setZoomAtPoint(state.camera.zoom - ZOOM_STEP);
+    });
+
+    btnZoomIn.addEventListener('click', () => {
+        setZoomAtPoint(state.camera.zoom + ZOOM_STEP);
+    });
+
+    btnZoomReset.addEventListener('click', resetZoom);
+    btnFitCircuit.addEventListener('click', fitCircuitToScreen);
+
+    // ========================================================================
+    // 8. CONTROLES DA PALETA, INSPETOR E BARRA FLUTUANTE ÚNICA
+    // ========================================================================
+    const paletteItems = document.querySelectorAll('.comp-item');
+    paletteItems.forEach(item => {
+        item.addEventListener('click', () => {
+            paletteItems.forEach(el => el.classList.remove('active'));
+            item.classList.add('active');
+            state.activeTool = item.dataset.tool;
+
+            if (state.activeTool === 'select') {
+                canvas.style.cursor = 'pointer';
+                toolHint.textContent = 'Toque em um componente para editar ou arraste o fundo para mover a visão';
+            } else {
+                canvas.style.cursor = 'crosshair';
+                toolHint.textContent = `Arraste na grade para desenhar: ${COMP_DEFS[state.activeTool].name}`;
+            }
+        });
+    });
+
+    compSlider.addEventListener('input', (e) => {
+        const comp = state.components.find(c => c.id === state.selectedId);
+        if (!comp) return;
+        comp.value = parseFloat(e.target.value);
+        state.activeExample = null;
+        updateExampleChipsUI();
+        runSimulation();
+        updateInspectorUI();
+    });
+
+    function toggleSwitchAction() {
+        const selected = state.components.find(c => c.id === state.selectedId && c.type === 'switch');
+        if (selected) {
+            saveHistory();
+            selected.isClosed = !selected.isClosed;
+        } else {
+            const switches = state.components.filter(c => c.type === 'switch');
+            if (switches.length > 0) {
+                saveHistory();
+                const targetState = !switches[0].isClosed;
+                switches.forEach(s => s.isClosed = targetState);
+            }
+        }
+        runSimulation();
+        updateInspectorUI();
+    }
+
+    btnInspectorSwitch.addEventListener('click', toggleSwitchAction);
+    btnToggleSwitch.addEventListener('click', toggleSwitchAction);
+
+    btnRotateComp.addEventListener('click', () => {
+        const comp = state.components.find(c => c.id === state.selectedId);
+        if (!comp) return;
+        saveHistory();
+        const cx = Math.round((comp.x1 + comp.x2) / 2);
+        const cy = Math.round((comp.y1 + comp.y2) / 2);
+        const dx1 = comp.x1 - cx;
+        const dy1 = comp.y1 - cy;
+        const dx2 = comp.x2 - cx;
+        const dy2 = comp.y2 - cy;
+
+        comp.x1 = cx - dy1;
+        comp.y1 = cy + dx1;
+        comp.x2 = cx - dy2;
+        comp.y2 = cy + dx2;
+
+        runSimulation();
+    });
+
+    btnDeleteComp.addEventListener('click', () => {
+        if (!state.selectedId) return;
+        saveHistory();
+        state.components = state.components.filter(c => c.id !== state.selectedId);
+        state.selectedId = null;
+        state.activeExample = null;
+        updateExampleChipsUI();
+        runSimulation();
+        updateInspectorUI();
+    });
+
+    btnCloseInspector.addEventListener('click', () => {
+        state.selectedId = null;
+        updateInspectorUI();
+    });
+
+    btnUndo.addEventListener('click', undo);
+
+    btnClear.addEventListener('click', () => {
+        if (state.components.length === 0) return;
+        saveHistory();
+        state.components = [];
+        state.selectedId = null;
+        state.activeExample = null;
+        updateExampleChipsUI();
+        runSimulation();
+        updateInspectorUI();
+    });
+
+    btnHelp.addEventListener('click', () => helpModal.classList.add('open'));
+    btnCloseHelp.addEventListener('click', () => helpModal.classList.remove('open'));
+    helpModal.addEventListener('click', (e) => {
+        if (e.target === helpModal) helpModal.classList.remove('open');
+    });
+
+    // ========================================================================
+    // 9. MINI TUTORIAL INTERATIVO EM 5 PASSOS
+    // ========================================================================
+    const TUTORIAL_STEPS = [
+        {
+            title: '1. Exemplo pronto',
+            desc: 'Clique em qualquer um dos botões numerados de 1 a 5 na barra flutuante inferior (Simples, Série, Paralelo, Interruptor + Lâmpada ou Curto-Circuito) para carregar um circuito funcional montado instantaneamente.'
+        },
+        {
+            title: '2. Montar circuito',
+            desc: 'Selecione um componente na paleta (Bateria, Resistor, LED, Lâmpada, Fio, Voltímetro ou Amperímetro) e arraste sobre a grade para conectar dois pontos (nós). Use a ferramenta Selecionar para mover componentes.'
+        },
+        {
+            title: '3. Ajustar valores',
+            desc: 'Toque ou clique em uma Bateria ou Resistor na grade para abrir o inspetor ao lado. Arraste os sliders para alterar a tensão (1,5 V a 24 V) ou a resistência (10 Ω a 1.000 Ω) e veja a corrente responder em tempo real.'
+        },
+        {
+            title: '4. Interruptor',
+            desc: 'Toque diretamente sobre um Interruptor no circuito (ou pressione o botão Interruptor na barra inferior) para abrir e fechar a chave. Quando aberto, o circuito é interrompido e a corrente cai para zero.'
+        },
+        {
+            title: '5. Medidas e curto-circuito',
+            desc: 'Acompanhe no painel ao vivo a tensão da fonte, corrente total, resistência equivalente e potência (P = V · I). Se a bateria for ligada sem carga resistiva, um alerta vermelho de perigo indicará curto-circuito.'
+        }
+    ];
+
+    let currentTutorialStep = 0;
+
+    function renderTutorialStep(stepIndex) {
+        currentTutorialStep = Math.max(0, Math.min(TUTORIAL_STEPS.length - 1, stepIndex));
+        const step = TUTORIAL_STEPS[currentTutorialStep];
+        const isLast = currentTutorialStep === TUTORIAL_STEPS.length - 1;
+
+        tutStepBadge.textContent = `Passo ${currentTutorialStep + 1} de ${TUTORIAL_STEPS.length}`;
+        tutStepTitle.textContent = step.title;
+        tutStepDesc.textContent = step.desc;
+
+        tutDotsContainer.querySelectorAll('.tut-dot').forEach((dot, idx) => {
+            dot.classList.toggle('active', idx === currentTutorialStep);
+        });
+
+        btnTutPrev.disabled = currentTutorialStep === 0;
+        btnTutPrev.style.opacity = currentTutorialStep === 0 ? '0.45' : '1';
+        btnTutNext.style.display = isLast ? 'none' : 'inline-flex';
+        btnTutLoadSimple.style.display = isLast ? 'inline-flex' : 'none';
+    }
+
+    function openTutorialModal() {
+        renderTutorialStep(0);
+        tutorialModal.classList.add('open');
+    }
+
+    function closeTutorialModal() {
+        tutorialModal.classList.remove('open');
+    }
+
+    btnMiniTutorial.addEventListener('click', openTutorialModal);
+    btnCloseTutorial.addEventListener('click', closeTutorialModal);
+    tutorialModal.addEventListener('click', (e) => {
+        if (e.target === tutorialModal) closeTutorialModal();
+    });
+
+    btnTutPrev.addEventListener('click', () => {
+        if (currentTutorialStep > 0) renderTutorialStep(currentTutorialStep - 1);
+    });
+
+    btnTutNext.addEventListener('click', () => {
+        if (currentTutorialStep < TUTORIAL_STEPS.length - 1) renderTutorialStep(currentTutorialStep + 1);
+    });
+
+    tutDotsContainer.querySelectorAll('.tut-dot').forEach(dot => {
+        dot.addEventListener('click', () => {
+            const idx = parseInt(dot.dataset.step, 10);
+            if (!isNaN(idx)) renderTutorialStep(idx);
+        });
+    });
+
+    btnTutLoadSimple.addEventListener('click', () => {
+        loadExample('simple');
+        closeTutorialModal();
+    });
+
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            helpModal.classList.remove('open');
+            closeTutorialModal();
+        }
+    });
+
+    // ========================================================================
+    // 10. EXEMPLOS PRONTOS PARA TESTAR COM UM CLIQUE
+    // ========================================================================
+    function loadExample(type) {
+        saveHistory();
+        state.components = [];
+        state.selectedId = null;
+        state.activeExample = type;
+        nextCompId = 1;
+
+        const isMobile = window.innerWidth < 600;
+        const ox = isMobile ? 1 : 3;
+        const oy = isMobile ? 2 : 3;
+
+        if (type === 'simple') {
+            state.components.push(
+                createComponent('battery', ox, oy + 3, ox, oy, 9),
+                createComponent('resistor', ox, oy, ox + 3, oy, 220),
+                createComponent('led', ox + 3, oy, ox + 3, oy + 3),
+                createComponent('wire', ox + 3, oy + 3, ox, oy + 3)
+            );
+        } else if (type === 'series') {
+            state.components.push(
+                createComponent('battery', ox, oy + 3, ox, oy, 12),
+                createComponent('resistor', ox, oy, ox + 2, oy, 100),
+                createComponent('resistor', ox + 2, oy, ox + 4, oy, 200),
+                createComponent('ammeter', ox + 4, oy, ox + 4, oy + 3),
+                createComponent('wire', ox + 4, oy + 3, ox, oy + 3)
+            );
+        } else if (type === 'parallel') {
+            state.components.push(
+                createComponent('battery', ox, oy + 3, ox, oy, 12),
+                createComponent('wire', ox, oy, ox + 2, oy),
+                createComponent('wire', ox + 2, oy, ox + 4, oy),
+                createComponent('resistor', ox + 2, oy, ox + 2, oy + 3, 100),
+                createComponent('resistor', ox + 4, oy, ox + 4, oy + 3, 100),
+                createComponent('wire', ox + 4, oy + 3, ox + 2, oy + 3),
+                createComponent('wire', ox + 2, oy + 3, ox, oy + 3)
+            );
+        } else if (type === 'switchLamp') {
+            state.components.push(
+                createComponent('battery', ox, oy + 3, ox, oy, 12),
+                createComponent('switch', ox, oy, ox + 2, oy, null, true),
+                createComponent('wire', ox + 2, oy, ox + 3, oy),
+                createComponent('lamp', ox + 3, oy, ox + 3, oy + 3, 50),
+                createComponent('wire', ox + 3, oy, ox + 5, oy),
+                createComponent('voltmeter', ox + 5, oy, ox + 5, oy + 3),
+                createComponent('wire', ox + 5, oy + 3, ox + 3, oy + 3),
+                createComponent('wire', ox + 3, oy + 3, ox, oy + 3)
+            );
+        } else if (type === 'short') {
+            state.components.push(
+                createComponent('battery', ox, oy + 3, ox, oy, 9),
+                createComponent('wire', ox, oy, ox + 3, oy),
+                createComponent('wire', ox + 3, oy, ox + 3, oy + 3),
+                createComponent('wire', ox + 3, oy + 3, ox, oy + 3)
+            );
+        }
+
+        if (state.components.length > 0) {
+            state.selectedId = state.components[0].id;
+        }
+
+        updateExampleChipsUI();
+        runSimulation();
+        updateInspectorUI();
+        fitCircuitToScreen();
+    }
+
+    document.querySelectorAll('.example-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+            loadExample(chip.dataset.example);
+        });
+    });
+
+    // ========================================================================
+    // 10b. POSIÇÃO DO INSPETOR (celular: dentro do canvas | PC: painel lateral)
+    // ========================================================================
+    const mqMobile = window.matchMedia('(max-width: 900px)');
+    const metricsPanelEl = document.querySelector('.metrics-panel');
+    function placeInspector() {
+        const target = mqMobile.matches ? canvasContainer : metricsPanelEl;
+        if (inspectorSection.parentElement !== target) target.appendChild(inspectorSection);
+    }
+    placeInspector();
+    if (mqMobile.addEventListener) mqMobile.addEventListener('change', placeInspector);
+    else mqMobile.addListener(placeInspector);
+
+    // ========================================================================
+    // 11. INICIALIZAÇÃO DO SIMULADOR
+    // ========================================================================
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('load', () => {
+        resizeCanvas();
+        loadExample('simple');
+        requestAnimationFrame(renderLoop);
+    });
+
+})();
+</script>
+</body>
+</html>

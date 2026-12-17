@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Radiação do Corpo Negro — Simulação Interativa</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #080c16;
+      color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      line-height: 1.5;
+      padding: 12px;
+    }
+
+    .wrapper {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+
+    /* Cabeçalho */
+    .header {
+      background-color: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .header p {
+      font-size: 0.82rem;
+      color: #94a3b8;
+    }
+
+    .badge-top {
+      background-color: #1e293b;
+      color: #38bdf8;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    /* Grade Principal */
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .card {
+      background-color: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .card-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 4px;
+    }
+
+    .card-sub {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      margin-bottom: 12px;
+    }
+
+    /* Palco do Objeto Circular */
+    .stage {
+      background-color: #050811;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      padding: 18px 14px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .stage-badges {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .pill {
+      background-color: #111827;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    .sphere-area {
+      height: 170px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #blackbody-sphere {
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: radial-gradient(circle at 35% 35%, #ffffff 0%, #fffbeb 65%, #fde68a 100%);
+      box-shadow: 0 0 36px rgba(255, 251, 235, 0.85), 0 0 80px rgba(253, 224, 71, 0.45);
+    }
+
+    .stage-note {
+      margin-top: 14px;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+    }
+
+    /* Controle de Temperatura */
+    .temp-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .temp-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #94a3b8;
+      display: block;
+    }
+
+    .temp-celsius {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      font-family: monospace;
+    }
+
+    .temp-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-step {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      color: #ffffff;
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-step:hover {
+      background-color: #334155;
+    }
+
+    .kelvin-box {
+      background-color: #060a14;
+      border: 1px solid #38bdf8;
+      border-radius: 10px;
+      padding: 6px 14px;
+      font-family: monospace;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #ffffff;
+      min-width: 112px;
+      text-align: center;
+    }
+
+    .slider-wrap {
+      margin-bottom: 14px;
+    }
+
+    #temp-slider {
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      accent-color: #38bdf8;
+    }
+
+    .slider-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: monospace;
+      font-size: 0.74rem;
+      color: #94a3b8;
+      margin-top: 6px;
+    }
+
+    /* Botões de Exemplos */
+    .presets-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #94a3b8;
+      margin-bottom: 8px;
+      padding-top: 12px;
+      border-top: 1px solid #1e293b;
+    }
+
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .preset-btn {
+      background-color: #162036;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px;
+      color: #f8fafc;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 48px;
+    }
+
+    .preset-btn:hover {
+      background-color: #1e293b;
+    }
+
+    .preset-btn.active {
+      background-color: #1e293b;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+    }
+
+    .preset-wide {
+      grid-column: span 2;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .preset-name {
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: block;
+    }
+
+    .preset-val {
+      font-size: 0.74rem;
+      font-family: monospace;
+      color: #94a3b8;
+      display: block;
+    }
+
+    /* Gráfico da Curva de Planck */
+    .chart-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .btn-scale {
+      background-color: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 6px 10px;
+      color: #e2e8f0;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    .btn-scale:hover {
+      background-color: #334155;
+    }
+
+    #planck-canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background-color: #060a14;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      touch-action: pan-y;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .box-uv {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      background-color: #7c3aed;
+    }
+
+    .box-vis {
+      width: 24px;
+      height: 12px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, #7c3aed, #2563eb, #22c55e, #eab308, #dc2626);
+    }
+
+    .box-ir {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      background-color: #9f1239;
+    }
+
+    /* Cartões de Cálculos (Wien e Stefan-Boltzmann) */
+    .laws-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .law-box {
+      background-color: #060a14;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .law-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .law-title-wien {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #38bdf8;
+    }
+
+    .law-title-sb {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #fbbf24;
+    }
+
+    .law-tag {
+      font-size: 0.72rem;
+      font-family: monospace;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background-color: #1e293b;
+      color: #e2e8f0;
+    }
+
+    .law-value {
+      font-family: monospace;
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 4px 0;
+    }
+
+    .law-sub {
+      font-family: monospace;
+      font-size: 0.78rem;
+      color: #94a3b8;
+      margin-bottom: 8px;
+    }
+
+    .law-formula {
+      background-color: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-family: monospace;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+    }
+
+    /* Explicação Didática */
+    .edu-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .edu-item {
+      background-color: #060a14;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .edu-item h3 {
+      font-size: 0.92rem;
+      color: #38bdf8;
+      margin-bottom: 6px;
+    }
+
+    .edu-item p {
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      line-height: 1.55;
+    }
+
+    /* Responsividade para Tablet e PC */
+    @media (min-width: 640px) {
+      body {
+        padding: 18px;
+      }
+
+      .laws-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .presets-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .preset-wide {
+        grid-column: span 1;
+      }
+    }
+
+    @media (min-width: 860px) {
+      .grid-main {
+        grid-template-columns: 5fr 7fr;
+        align-items: start;
+      }
+
+      .presets-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .preset-wide {
+        grid-column: span 2;
+      }
+
+      .edu-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="wrapper">
+
+    <!-- Cabeçalho -->
+    <header class="header">
+      <div>
+        <h1>Radiação do Corpo Negro</h1>
+        <p>Simulação interativa da Curva de Planck, Lei de Wien e Lei de Stefan-Boltzmann</p>
+      </div>
+      <span class="badge-top">Física Térmica</span>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <div class="grid-main">
+
+      <!-- Coluna Esquerda: Objeto Circular, Controle de Temperatura e Botões -->
+      <div>
+
+        <!-- Objeto Circular Emissor -->
+        <div class="stage">
+          <div class="stage-badges">
+            <span class="pill">Corpo Negro Ideal</span>
+            <span id="color-label" class="pill">Branco solar</span>
+          </div>
+
+          <div class="sphere-area">
+            <div id="blackbody-sphere" role="img" aria-label="Objeto circular que muda de cor conforme a temperatura"></div>
+          </div>
+
+          <p id="emission-note" class="stage-note">
+            Emissão intensa em todo o espectro visível, produzindo luz branca.
+          </p>
+        </div>
+
+        <!-- Controle de Temperatura e Exemplos -->
+        <div class="card">
+          <div class="temp-row">
+            <div>
+              <label for="temp-slider" class="temp-label">Temperatura (Kelvin)</label>
+              <span id="temp-celsius" class="temp-celsius">5.527 °C</span>
+            </div>
+
+            <div class="temp-controls">
+              <button type="button" id="btn-down" class="btn-step" aria-label="Diminuir temperatura">−</button>
+              <div id="temp-display" class="kelvin-box">5.800 K</div>
+              <button type="button" id="btn-up" class="btn-step" aria-label="Aumentar temperatura">+</button>
+            </div>
+          </div>
+
+          <div class="slider-wrap">
+            <input id="temp-slider" type="range" min="310" max="10000" step="10" value="5800">
+            <div class="slider-labels">
+              <span>310 K</span>
+              <span>500 K</span>
+              <span>5.000 K</span>
+              <span>10.000 K</span>
+            </div>
+          </div>
+
+          <div class="presets-title">Exemplos Prontos</div>
+          <div class="presets-grid">
+            <button type="button" class="preset-btn" data-temp="310">
+              <span class="dot" style="background-color:#4c0519; border:1px solid #f43f5e;"></span>
+              <span>
+                <span class="preset-name">Corpo humano</span>
+                <span class="preset-val">310 K</span>
+              </span>
+            </button>
+
+            <button type="button" class="preset-btn" data-temp="1000">
+              <span class="dot" style="background-color:#dc2626;"></span>
+              <span>
+                <span class="preset-name">Ferro quente</span>
+                <span class="preset-val">1.000 K</span>
+              </span>
+            </button>
+
+            <button type="button" class="preset-btn" data-temp="2800">
+              <span class="dot" style="background-color:#facc15;"></span>
+              <span>
+                <span class="preset-name">Lâmpada incandescente</span>
+                <span class="preset-val">2.800 K</span>
+              </span>
+            </button>
+
+            <button type="button" class="preset-btn active" data-temp="5800">
+              <span class="dot" style="background-color:#ffffff;"></span>
+              <span>
+                <span class="preset-name">Sol</span>
+                <span class="preset-val">5.800 K</span>
+              </span>
+            </button>
+
+            <button type="button" class="preset-btn preset-wide" data-temp="10000">
+              <span class="dot" style="background-color:#93c5fd;"></span>
+              <span>
+                <span class="preset-name">Estrela azul</span>
+                <span class="preset-val">10.000 K</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Coluna Direita: Gráfico de Planck e Cálculos -->
+      <div class="card">
+        <div class="chart-top">
+          <div>
+            <h2 class="card-title">Curva de Planck (Intensidade × Comprimento de Onda)</h2>
+            <p class="card-sub">Faixa visível (380 a 750 nm) em arco-íris e pico λmáx marcado</p>
+          </div>
+          <button type="button" id="btn-scale" class="btn-scale">Escala X: Adaptativa</button>
+        </div>
+
+        <canvas id="planck-canvas" width="680" height="320"></canvas>
+
+        <div class="legend-row">
+          <span class="legend-item"><span class="box-uv"></span>Ultravioleta (&lt; 380 nm)</span>
+          <span class="legend-item"><span class="box-vis"></span>Luz Visível (380–750 nm)</span>
+          <span class="legend-item"><span class="box-ir"></span>Infravermelho (&gt; 750 nm)</span>
+        </div>
+
+        <!-- Cálculos de Wien e Stefan-Boltzmann -->
+        <div class="laws-grid">
+
+          <div class="law-box">
+            <div class="law-header">
+              <span class="law-title-wien">Lei de Wien</span>
+              <span id="wien-region" class="law-tag">Luz Visível</span>
+            </div>
+            <div id="wien-nm" class="law-value">500 nm</div>
+            <div id="wien-meters" class="law-sub">= 5,00 × 10⁻⁷ m</div>
+            <div class="law-formula">λmáx = (2,898 × 10⁻³) / T</div>
+          </div>
+
+          <div class="law-box">
+            <div class="law-header">
+              <span class="law-title-sb">Stefan-Boltzmann</span>
+              <span class="law-tag">∝ T⁴</span>
+            </div>
+            <div id="sb-power" class="law-value">6,42 × 10⁷ W/m²</div>
+            <div id="sb-readable" class="law-sub">≈ 64,2 MW por metro quadrado</div>
+            <div class="law-formula">P/A = σT⁴ (σ = 5,67 × 10⁻⁸)</div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Explicação Simples (Ensino Médio) -->
+    <section class="card">
+      <h2 class="card-title">Entenda a Física (Resumo de Ensino Médio)</h2>
+      <div class="edu-grid">
+        <div class="edu-item">
+          <h3>1. O que é Radiação do Corpo Negro?</h3>
+          <p>
+            Qualquer objeto com temperatura acima de 0 K tem átomos vibrando e emite ondas eletromagnéticas. Um <strong>corpo negro</strong> é um modelo ideal que absorve toda a radiação que recebe e emite luz térmica cuja cor e intensidade dependem <strong>apenas da sua temperatura</strong>, e não do material de que é feito.
+          </p>
+        </div>
+
+        <div class="edu-item">
+          <h3>2. Lei de Wien (A Cor da Luz)</h3>
+          <p>
+            A fórmula <strong>λmáx = 2,898×10⁻³ / T</strong> mostra que quanto mais quente um corpo fica, menor é o comprimento de onda do pico de emissão. O corpo humano (310 K) emite no infravermelho invisível; ao aquecer um metal, ele brilha em vermelho (1.000 K), amarelo (2.800 K), branco (5.800 K) e azul (10.000 K).
+          </p>
+        </div>
+
+        <div class="edu-item">
+          <h3>3. Lei de Stefan-Boltzmann (A Potência)</h3>
+          <p>
+            A equação <strong>P/A = σT⁴</strong> indica quanta energia é irradiada por segundo em cada metro quadrado da superfície. Como a temperatura está elevada à <strong>quarta potência</strong>, aquecer um objeto aumenta muito seu brilho: dobrar a temperatura faz o corpo emitir <strong>16 vezes</strong> mais energia!
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    try {
+      var H = 6.62607015e-34;
+      var C = 2.99792458e8;
+      var KB = 1.380649e-23;
+      var WIEN_B = 2.898e-3;
+      var SIGMA = 5.67e-8;
+
+      var currentTemp = 5800;
+      var adaptiveScale = true;
+
+      var slider = document.getElementById('temp-slider');
+      var tempDisplay = document.getElementById('temp-display');
+      var tempCelsius = document.getElementById('temp-celsius');
+      var btnDown = document.getElementById('btn-down');
+      var btnUp = document.getElementById('btn-up');
+      var presetBtns = document.querySelectorAll('.preset-btn');
+
+      var sphere = document.getElementById('blackbody-sphere');
+      var colorLabel = document.getElementById('color-label');
+      var emissionNote = document.getElementById('emission-note');
+
+      var wienNm = document.getElementById('wien-nm');
+      var wienMeters = document.getElementById('wien-meters');
+      var wienRegion = document.getElementById('wien-region');
+      var sbPower = document.getElementById('sb-power');
+      var sbReadable = document.getElementById('sb-readable');
+
+      var btnScale = document.getElementById('btn-scale');
+      var canvas = document.getElementById('planck-canvas');
+      var ctx = canvas.getContext('2d');
+
+      function formatInt(n) {
+        var val = Math.round(n);
+        var sign = val < 0 ? '-' : '';
+        return sign + Math.abs(val).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      }
+
+      function formatSci(val) {
+        if (val === 0) return '0';
+        var exp = Math.floor(Math.log(Math.abs(val)) / Math.LN10);
+        var mant = (val / Math.pow(10, exp)).toFixed(2).replace('.', ',');
+        var map = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+        var expStr = String(exp).split('').map(function (ch) { return map[ch] || ch; }).join('');
+        return mant + ' × 10' + expStr;
+      }
+
+      function planckRadiance(lambdaNm, T) {
+        if (lambdaNm <= 0 || T <= 0) return 0;
+        var lam = lambdaNm * 1e-9;
+        var x = (H * C) / (lam * KB * T);
+        if (x > 700) return 0;
+        var denom = x < 1e-6 ? x : (Math.exp(x) - 1);
+        return (2 * H * C * C) / (Math.pow(lam, 5) * denom);
+      }
+
+      function getAppearance(T) {
+        var stops = [
+          { t: 310,   r: 30,  g: 35,  b: 50,  glow: 0.05, label: 'Infravermelho (sem brilho)', note: 'Emite apenas radiação infravermelha, invisível ao olho humano.' },
+          { t: 550,   r: 75,  g: 16,  b: 18,  glow: 0.20, label: 'Rubro muito fraco', note: 'Quase toda a energia sai no infravermelho; início tênue do vermelho.' },
+          { t: 1000,  r: 185, g: 28,  b: 15,  glow: 0.50, label: 'Vermelho escuro', note: 'Ferro quente: emissão começa a aparecer na faixa do vermelho.' },
+          { t: 1850,  r: 245, g: 105, b: 20,  glow: 0.70, label: 'Laranja intenso', note: 'Aumentando a temperatura, o brilho passa para o laranja.' },
+          { t: 2800,  r: 255, g: 195, b: 95,  glow: 0.85, label: 'Amarelo quente', note: 'Lâmpada incandescente: luz amarelada rica em ondas longas.' },
+          { t: 5800,  r: 255, g: 252, b: 245, glow: 0.98, label: 'Branco solar', note: 'Pico no centro do espectro visível: todas as cores somam-se em branco.' },
+          { t: 7600,  r: 215, g: 235, b: 255, glow: 1.00, label: 'Branco-azulado', note: 'O pico desloca-se para o azul/violeta, deixando a luz azulada.' },
+          { t: 10000, r: 155, g: 200, b: 255, glow: 1.00, label: 'Azul intenso', note: 'Estrela muito quente: pico no ultravioleta e brilho azul intenso.' }
+        ];
+
+        var a = stops[0];
+        var b = stops[stops.length - 1];
+        for (var i = 0; i < stops.length - 1; i++) {
+          if (T >= stops[i].t && T <= stops[i + 1].t) {
+            a = stops[i];
+            b = stops[i + 1];
+            break;
+          }
+        }
+
+        var f = (T - a.t) / ((b.t - a.t) || 1);
+        f = Math.max(0, Math.min(1, f));
+        var r = Math.round(a.r + (b.r - a.r) * f);
+        var g = Math.round(a.g + (b.g - a.g) * f);
+        var bl = Math.round(a.b + (b.b - a.b) * f);
+        var glow = a.glow + (b.glow - a.glow) * f;
+        var near = f < 0.5 ? a : b;
+
+        return { r: r, g: g, b: bl, glow: glow, rgb: 'rgb(' + r + ',' + g + ',' + bl + ')', label: near.label, note: near.note };
+      }
+
+      function drawChart(T) {
+        var W = canvas.width;
+        var Hc = canvas.height;
+        var padL = 48;
+        var padR = 20;
+        var padT = 32;
+        var padB = 42;
+        var plotW = W - padL - padR;
+        var plotH = Hc - padT - padB;
+
+        var peakNm = (WIEN_B / T) * 1e9;
+        var peakRad = planckRadiance(peakNm, T) || 1;
+        var maxNm = adaptiveScale
+          ? Math.max(2000, Math.min(18000, Math.ceil((peakNm * 2.15) / 200) * 200))
+          : 3000;
+
+        function xPx(nm) { return padL + (nm / maxNm) * plotW; }
+        function yPx(rad) { return padT + plotH - (rad / peakRad) * (plotH * 0.88); }
+
+        ctx.clearRect(0, 0, W, Hc);
+
+        // Grade horizontal
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.lineWidth = 1;
+        for (var g = 1; g <= 4; g++) {
+          var gy = padT + (plotH * g) / 4;
+          ctx.beginPath();
+          ctx.moveTo(padL, gy);
+          ctx.lineTo(padL + plotW, gy);
+          ctx.stroke();
+        }
+
+        // Faixa visível (380 a 750 nm) em arco-íris
+        var visStart = Math.max(padL, xPx(380));
+        var visEnd = Math.min(padL + plotW, xPx(750));
+        if (visEnd > visStart) {
+          var grad = ctx.createLinearGradient(xPx(380), 0, xPx(750), 0);
+          grad.addColorStop(0.00, 'rgba(124, 58, 237, 0.38)');
+          grad.addColorStop(0.18, 'rgba(37, 99, 235, 0.38)');
+          grad.addColorStop(0.35, 'rgba(6, 182, 212, 0.38)');
+          grad.addColorStop(0.50, 'rgba(34, 197, 94, 0.38)');
+          grad.addColorStop(0.68, 'rgba(234, 179, 8, 0.40)');
+          grad.addColorStop(0.84, 'rgba(249, 115, 22, 0.40)');
+          grad.addColorStop(1.00, 'rgba(220, 38, 38, 0.38)');
+
+          ctx.fillStyle = grad;
+          ctx.fillRect(visStart, padT, visEnd - visStart, plotH);
+
+          // Barra sólida arco-íris na base da faixa visível
+          var barGrad = ctx.createLinearGradient(xPx(380), 0, xPx(750), 0);
+          barGrad.addColorStop(0.00, '#7c3aed');
+          barGrad.addColorStop(0.18, '#2563eb');
+          barGrad.addColorStop(0.35, '#06b6d4');
+          barGrad.addColorStop(0.50, '#22c55e');
+          barGrad.addColorStop(0.68, '#eab308');
+          barGrad.addColorStop(0.84, '#f97316');
+          barGrad.addColorStop(1.00, '#dc2626');
+          ctx.fillStyle = barGrad;
+          ctx.fillRect(visStart, padT + plotH - 5, visEnd - visStart, 5);
+        }
+
+        // Pontos da Curva de Planck
+        var steps = 260;
+        var pts = [];
+        for (var i = 0; i <= steps; i++) {
+          var nm = (i / steps) * maxNm;
+          var rad = nm < 5 ? 0 : planckRadiance(nm, T);
+          pts.push({ x: xPx(nm), y: yPx(rad) });
+        }
+
+        var app = getAppearance(T);
+
+        // Área preenchida sob a curva
+        ctx.beginPath();
+        ctx.moveTo(padL, padT + plotH);
+        for (var j = 0; j < pts.length; j++) {
+          ctx.lineTo(pts[j].x, pts[j].y);
+        }
+        ctx.lineTo(padL + plotW, padT + plotH);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(' + app.r + ',' + app.g + ',' + app.b + ', 0.22)';
+        ctx.fill();
+
+        // Linha da Curva de Planck
+        ctx.beginPath();
+        for (var k = 0; k < pts.length; k++) {
+          if (k === 0) ctx.moveTo(pts[k].x, pts[k].y);
+          else ctx.lineTo(pts[k].x, pts[k].y);
+        }
+        ctx.strokeStyle = T < 700 ? '#f87171' : app.rgb;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Eixos X e Y
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, padT + plotH);
+        ctx.lineTo(padL + plotW, padT + plotH);
+        ctx.stroke();
+
+        // Rótulos do eixo X
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '12px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        for (var t = 0; t <= 5; t++) {
+          var valNm = Math.round((maxNm * t) / 5);
+          var tx = xPx(valNm);
+          ctx.fillText(t === 5 ? formatInt(valNm) + ' nm' : formatInt(valNm), tx, padT + plotH + 7);
+        }
+
+        // Título eixo Y
+        ctx.save();
+        ctx.translate(15, padT + plotH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText('Intensidade', 0, 0);
+        ctx.restore();
+
+        // Título eixo X
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('Comprimento de onda λ (nm)', padL + plotW, padT + plotH + 24);
+
+        // Marcador do Pico da Curva (λmáx)
+        if (peakNm <= maxNm) {
+          var px = xPx(peakNm);
+          var py = yPx(peakRad);
+
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(px, padT + plotH);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.beginPath();
+          ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fill();
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          var label = 'Pico: ' + formatInt(peakNm) + ' nm';
+          ctx.font = 'bold 12px monospace';
+          var tw = ctx.measureText(label).width + 14;
+          var bx = Math.max(padL + 4, Math.min(padL + plotW - tw - 4, px - tw / 2));
+          var by = Math.max(4, py - 28);
+
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(bx, by, tw, 22);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(bx, by, tw, 22);
+
+          ctx.fillStyle = '#e0f2fe';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, bx + tw / 2, by + 11);
+        } else {
+          ctx.font = 'bold 12px monospace';
+          ctx.fillStyle = '#fda4af';
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'top';
+          ctx.fillText('Pico em ' + formatInt(peakNm) + ' nm (fora à direita →)', padL + plotW - 6, padT + 6);
+        }
+      }
+
+      function updateAll(newTemp) {
+        var T = Math.max(310, Math.min(10000, Math.round(newTemp)));
+        currentTemp = T;
+
+        slider.value = T;
+        tempDisplay.textContent = formatInt(T) + ' K';
+        tempCelsius.textContent = formatInt(Math.round(T - 273.15)) + ' °C';
+
+        // Atualiza esfera central e brilho
+        var app = getAppearance(T);
+        sphere.style.background = 'radial-gradient(circle at 35% 35%, #ffffff 0%, ' + app.rgb + ' 62%, rgb(' + Math.round(app.r * 0.55) + ',' + Math.round(app.g * 0.55) + ',' + Math.round(app.b * 0.55) + ') 100%)';
+        if (T < 480) {
+          sphere.style.boxShadow = '0 0 18px rgba(148, 163, 184, 0.12)';
+        } else {
+          var s1 = Math.round(18 + 30 * app.glow);
+          var s2 = Math.round(45 + 65 * app.glow);
+          sphere.style.boxShadow = '0 0 ' + s1 + 'px rgba(' + app.r + ',' + app.g + ',' + app.b + ',0.9), 0 0 ' + s2 + 'px rgba(' + app.r + ',' + app.g + ',' + app.b + ',0.5)';
+        }
+        colorLabel.textContent = app.label;
+        emissionNote.textContent = app.note;
+
+        // Lei de Wien
+        var lambdaM = WIEN_B / T;
+        var lambdaNm = lambdaM * 1e9;
+        wienNm.textContent = formatInt(lambdaNm) + ' nm';
+        wienMeters.textContent = '= ' + formatSci(lambdaM) + ' m';
+        if (lambdaNm < 380) {
+          wienRegion.textContent = 'Ultravioleta (UV)';
+        } else if (lambdaNm <= 750) {
+          wienRegion.textContent = 'Luz Visível';
+        } else {
+          wienRegion.textContent = 'Infravermelho (IV)';
+        }
+
+        // Lei de Stefan-Boltzmann
+        var power = SIGMA * Math.pow(T, 4);
+        sbPower.textContent = formatSci(power) + ' W/m²';
+        if (power < 1e3) {
+          sbReadable.textContent = '≈ ' + power.toFixed(1).replace('.', ',') + ' watts por m²';
+        } else if (power < 1e6) {
+          sbReadable.textContent = '≈ ' + (power / 1e3).toFixed(1).replace('.', ',') + ' kW por m²';
+        } else {
+          sbReadable.textContent = '≈ ' + (power / 1e6).toFixed(1).replace('.', ',') + ' MW por m²';
+        }
+
+        // Destaca botão de exemplo ativo
+        for (var i = 0; i < presetBtns.length; i++) {
+          var pt = Number(presetBtns[i].getAttribute('data-temp'));
+          if (pt === T) presetBtns[i].classList.add('active');
+          else presetBtns[i].classList.remove('active');
+        }
+
+        drawChart(T);
+      }
+
+      slider.addEventListener('input', function () {
+        updateAll(Number(slider.value));
+      });
+
+      btnDown.addEventListener('click', function () {
+        updateAll(currentTemp - (currentTemp <= 1000 ? 50 : 100));
+      });
+
+      btnUp.addEventListener('click', function () {
+        updateAll(currentTemp + (currentTemp < 1000 ? 50 : 100));
+      });
+
+      for (var i = 0; i < presetBtns.length; i++) {
+        presetBtns[i].addEventListener('click', function () {
+          updateAll(Number(this.getAttribute('data-temp')));
+        });
+      }
+
+      btnScale.addEventListener('click', function () {
+        adaptiveScale = !adaptiveScale;
+        btnScale.textContent = adaptiveScale ? 'Escala X: Adaptativa' : 'Escala X: Fixa (0–3.000 nm)';
+        drawChart(currentTemp);
+      });
+
+      updateAll(5800);
+    } catch (e) {
+      console.error(e);
+    }
+  </script>
+</body>
+</html>
