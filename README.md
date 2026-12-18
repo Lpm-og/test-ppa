@@ -1,6 +1,5 @@
 # Projeto PPA 2026
-https://github.com/Lpm-og/test-ppa/deployments/github-pages
-Repositório criado para o desenvolvimento do Projeto PPA 2026.
+https://lpm-og.github.io/test-ppa/
 
 ## Sobre
 
